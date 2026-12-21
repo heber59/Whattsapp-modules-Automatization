@@ -195,6 +195,13 @@ export async function flows(request: NextRequest, path: string, method: Authenti
   return authenticatedRequest(request, path, method, true);
 }
 
+export async function billing(request:NextRequest,businessId:string,action:'status'|'checkout'|'cancel'|'refresh',method:'GET'|'POST'):Promise<NextResponse> {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(businessId) ||
+    (action==='status' ? method!=='GET' : method!=='POST')) return reply({message:'Invalid billing request'},400);
+  const path = '/businesses/'+businessId+'/billing'+(action==='status'?'':'/'+action);
+  return authenticatedRequest(request,path,method,true);
+}
+
 export async function operations(request: NextRequest, path: string, method: 'GET' | 'POST'): Promise<NextResponse> {
   const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
   const base = '/businesses/' + uuid + '/operations';

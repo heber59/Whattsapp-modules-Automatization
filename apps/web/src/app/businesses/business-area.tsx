@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePortal } from '../portal';
+import { BillingPanel } from '../../features/commercial/billing-panel';
 import { ChannelSetup } from '../../features/whatsapp/channel-setup';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -108,7 +109,7 @@ export function BusinessArea({ businessId }: { businessId?: string }) {
       {businesses && <>
         {businessId ? businesses.map((business) => <div key={business.id}><article className="account-card">
           <h2>{business.name}</h2><p>{t('Your role: ', 'Tu rol: ')}<strong>{t(business.role, ({owner:"propietario",admin:"administrador",operator:"operador"})[business.role])}</strong></p>
-        </article><ChannelSetup businessId={business.id} role={business.role} /></div>) : <>
+        </article><ChannelSetup businessId={business.id} role={business.role} /><BillingPanel businessId={business.id}/></div>) : <>
           <p>{t('Choose a business or create one to get started.', 'Elige un negocio o crea uno para empezar.')}</p>
           {businesses.length === 0 ? <p className="empty-state">{t('You have no businesses yet. Create your first one below.', 'Aún no tienes negocios. Crea el primero aquí.')}</p>
             : <ul className="business-list">{businesses.map((business) => <li key={business.id}>

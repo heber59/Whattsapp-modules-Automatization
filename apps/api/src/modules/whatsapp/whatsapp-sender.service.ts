@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DatabaseService } from '../../shared/database/database.service';
+import type { TenantChannel } from './tenant-credentials';
 import { MetaGateway } from './meta.gateway';
 
 type Outbound = { id: string; phone_number_id: string; recipient: string; text: string; attempts: number; payload: { type: 'document' | 'image'; url: string; filename?: string; caption: string } | null };
@@ -9,9 +10,9 @@ type Outbound = { id: string; phone_number_id: string; recipient: string; text: 
 export class WhatsAppSenderService {
   constructor(private readonly database: DatabaseService, private readonly config: ConfigService, private readonly gateway: MetaGateway) {}
 
-  async sendOne(): Promise<boolean> {
-    const phone = this.config.getOrThrow<string>('META_PHONE_NUMBER_ID');
-    const business = this.config.getOrThrow<string>('META_BUSINESS_ID');
+  async sendOne(context?: TenantChannel): Promise<boolean> {
+    const phone = context?.phone ?? this.config.getOrThrow<string>('META_PHONE_NUMBER_ID');
+    const business = context?.business ?? this.config.getOrThrow<string>('META_BUSINESS_ID');
     const outbound = await this.database.transaction(async (client) => {
       // A process may die after sending but before recording the provider acknowledgement.
       const stale = await client.query<{ recipient: string }>(`UPDATE app.whatsapp_outbox SET state='manual_review',updated_at=now()
@@ -33,12 +34,12 @@ export class WhatsAppSenderService {
       return row;
     });
     if (!outbound) return false;
-    const result = await this.gateway.send(phone,outbound.recipient,outbound.text,outbound.payload?.type === 'document' || outbound.payload?.type === 'image' ? outbound.payload : null);
+    const result = await this.gateway.send(phone,outbound.recipient,outbound.text,outbound.payload?.type === 'document' || outbound.payload?.type === 'image' ? outbound.payload : null,context?.accessToken);
     await this.database.transaction(async (client) => {
       if (result.state === 'sent') {
         await client.query(`UPDATE app.whatsapp_outbox SET state='sent',provider_message_id=$2,updated_at=now(),delivery_status=
-          (SELECT status FROM app.whatsapp_status_events WHERE message_id=$2 ORDER BY CASE status WHEN 'read' THEN 4 WHEN 'delivered' THEN 3 WHEN 'failed' THEN 2 ELSE 1 END DESC,event_at DESC LIMIT 1)
-          WHERE id=$1 AND state='sending'`, [outbound.id,result.id]);
+          (SELECT status FROM app.whatsapp_status_events WHERE message_id=$2 AND phone_number_id=$3 ORDER BY CASE status WHEN 'read' THEN 4 WHEN 'delivered' THEN 3 WHEN 'failed' THEN 2 ELSE 1 END DESC,event_at DESC LIMIT 1)
+          WHERE id=$1 AND state='sending'`, [outbound.id,result.id,phone]);
       } else if (result.state === 'retry' && outbound.attempts < 4) {
         await client.query("UPDATE app.whatsapp_outbox SET state='pending',available_at=now()+($2 * interval '1 second'),updated_at=now() WHERE id=$1 AND state='sending'", [outbound.id,Math.min(300,30 * 2 ** outbound.attempts)]);
       } else {

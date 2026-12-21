@@ -10,6 +10,8 @@ import { Test } from '@nestjs/testing';
 import Redis from 'ioredis';
 import { AppModule } from '../src/app.module';
 import { DatabaseService } from '../src/shared/database/database.service';
+import { BillingRepository } from '../src/modules/commercial/billing/billing.repository';
+import { chargeResponse,paymentResponse,subscriptionResponse } from '../src/modules/commercial/billing/billing.rules';
 import { migrate } from '../src/shared/database/migrate';
 import { validateEnvironment } from '../src/shared/config/config';
 import { FixtureCleanup } from './fixture-cleanup';
@@ -460,4 +462,43 @@ test('web authentication fails closed without its server secret and preserves lo
     assert(Number(blocked.headers.get('Retry-After')) > 0);
     assert.equal(context.providerCalls, 1);
   } finally { await context.close(); }
+});
+
+test('billing lifecycle is tenant scoped, idempotent and paid entitlement reverses on refund', async () => {
+  const f=await fixture({BILLING_PROVIDER:'disabled',BILLING_ENFORCE:'false'});
+  try {
+    const shop=await (await f.request('/businesses','alice',{name:'Billing fixture'})).json() as {id:string};
+    const path='/businesses/'+shop.id+'/billing';
+    assert.equal((await f.request(path)).status,401);
+    assert.equal((await f.request(path,'bob')).status,404);
+    assert.equal((await f.request(path+'/checkout','alice',{})).status,503);
+    const repo=new BillingRepository(f.database);
+    const sub=await repo.reserve(shop.id);
+    assert(sub);
+    assert.equal(await repo.reserve(shop.id),null);
+    const providerId=randomUUID(),chargeId=randomUUID(),paymentId=randomUUID();
+    const state=subscriptionResponse.parse({id:providerId,external_reference:sub.id,status:'authorized',version:2,
+      auto_recurring:{frequency:1,frequency_type:'months',currency_id:'COP',transaction_amount:50000}});
+    assert(await repo.applySubscription(state));
+    const before=(await (await f.request(path,'alice')).json()) as {subscription:{entitled:boolean}};
+    assert(!before.subscription.entitled);
+    const now=new Date(),debit=new Date(now.getTime()-86400000);
+    const charge=chargeResponse.parse({id:chargeId,preapproval_id:providerId,external_reference:sub.id,currency_id:'COP',transaction_amount:50000,
+      debit_date:debit.toISOString(),last_modified:debit.toISOString(),payment:{id:paymentId}});
+    const payment=paymentResponse.parse({id:paymentId,status:'approved',currency_id:'COP',transaction_amount:50000,transaction_amount_refunded:0,
+      date_approved:debit.toISOString(),date_last_updated:debit.toISOString()});
+    await repo.applyCharge(charge,payment,now);
+    const first=(await repo.status(shop.id))!.paid_until;
+    assert(first && first>now);
+    await repo.applyCharge(charge,payment,now);
+    assert.deepEqual((await repo.status(shop.id))!.paid_until,first);
+    assert.equal((await f.database.query('SELECT * FROM app.billing_payments WHERE subscription_id=$1',[sub.id])).rowCount,1);
+    await repo.applyCharge(charge,{...payment,transaction_amount_refunded:50000,date_last_updated:now},now);
+    assert.equal((await repo.status(shop.id))!.paid_until,null);
+    await repo.applyCharge(charge,payment,now);
+    assert.equal((await repo.status(shop.id))!.paid_until,null);
+    assert.equal(await repo.applySubscription({...state,version:1,status:'pending'}),false);
+    assert.equal((await repo.status(shop.id))!.status,'authorized');
+    assert.equal((await f.request(path,'bob')).status,404);
+  } finally {await f.close();}
 });

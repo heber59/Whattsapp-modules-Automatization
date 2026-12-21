@@ -20,7 +20,7 @@ The visual editor and planned MCP tools will share a versioned declarative flow 
 
 ### Workflow nodes
 
-Target capabilities include Start, message/menu, media/document, validated input, condition, variable/calculation, optional catalog/cart, order/approval, notification, wait/timer, restricted HTTP action, human handoff, and End. Only Start, Message, Menu, and End are implemented today.
+Target capabilities include Start, message/menu, media/document, validated input, condition, variable/calculation, optional catalog/cart, order/approval, notification, wait/timer, restricted HTTP action, human handoff, and End. See the current state below for the implemented capabilities.
 
 ## Confirmed stack
 
@@ -50,8 +50,12 @@ Target capabilities include Start, message/menu, media/document, validated input
 
 Local frontend, API, and worker use PostgreSQL and Redis. Merchants manage versioned flows with fifteen node kinds, custom questions, variables, conditions, calculations, PDF/images, catalog/cart, orders, notifications, and human handoff. The editor supports JSON import/export and shared simulation. Authenticated MCP tools create, inspect, validate, simulate, compare, apply, and publish definitions.
 
-The operations inbox exposes conversations, replies, pause/resume, approval, and delivery review. Notifications support inbox records or approved WhatsApp templates with configured recipients. Catalogs are flow-defined text selections. Migrations 006–007 must be applied before use. See [authoring](docs/operations-and-authoring.md) and the [example](examples/flows/configurable-shirts.json).
+The operations inbox exposes conversations, replies, pause/resume, approval, and delivery review. Notifications support inbox records or approved WhatsApp templates with configured recipients. Catalogs are flow-defined text selections. Migrations 006–009 must be applied before use. See [authoring](docs/operations-and-authoring.md) and the [example](examples/flows/configurable-shirts.json).
 
-Real Meta/Supabase acceptance, production deployment and subscriptions remain pending. See [pilot setup](docs/whatsapp-pilot-setup.md).
+A tenant can register one authorized phone through the shared Meta app and assign a published flow; credentials are encrypted and callback routing is tenant-scoped. The existing server-configured pilot remains supported. See [tenant setup](docs/whatsapp-tenant-onboarding.md) and [pilot setup](docs/whatsapp-pilot-setup.md).
+
+The monthly subscription lifecycle supports owner-only checkout, verified Mercado Pago notifications, refund-aware entitlement, and optional enforcement. Billing is **disabled by default** and real merchant/provider acceptance is still pending. See [billing](docs/billing.md). Local monitoring and encrypted database backup/restore tools are documented in [production operations](docs/production-operations.md).
+
+Real Meta/Supabase acceptance, merchant payment-provider testing, hosting/deployment, and real-device delivery remain pending. This work is not a production activation.
 
 CI selects affected services and runs ESLint and security checks. Delivery artifacts are prepared; deployment awaits a hosting decision.

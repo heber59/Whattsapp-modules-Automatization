@@ -13,7 +13,7 @@ export function affected(files) {
     '.nvmrc', 'tsconfig.base.json', 'eslint.config.mjs',
   ]);
   for (const file of files) {
-    if (globalFiles.has(file) || file.startsWith('.github/workflows/') || file.startsWith('scripts/ci/')) {
+    if (globalFiles.has(file) || file.startsWith('.github/workflows/') || file.startsWith('scripts/ci/') || file.startsWith('scripts/ops/')) {
       return everything();
     }
     if (file.startsWith('apps/web/')) result.web = true;

@@ -2,6 +2,7 @@ import { Body, Controller, Get, Header, HttpException, Post, Res } from '@nestjs
 import { ApiTags } from '@nestjs/swagger';
 import { CurrentUser, Public } from '../../shared/auth/auth.decorators';
 import type { Principal } from '../../shared/auth/auth.types';
+import { plan } from './billing/billing.rules';
 import { CommercialService } from './commercial.service';
 
 @ApiTags('Commercial')
@@ -12,7 +13,7 @@ export class CommercialController {
   @Public()
   @Get('plans')
   plans() {
-    return { plans: [{ id: 'full-access', name: 'Full access', price: 50000, currency: 'COP', interval: 'month' }], checkoutAvailable: false };
+    return { plans: [plan], checkoutAvailable: false };
   }
 
   @Public()

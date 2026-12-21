@@ -34,7 +34,7 @@ jobs:
         with:
           node-version-file: .nvmrc
       - name: Test change selection
-        run: node --test scripts/ci/affected.spec.mjs
+        run: node --test scripts/ci/affected.spec.mjs scripts/ops/ops.spec.mjs
       - id: affected
         name: Select affected services
         env:
@@ -58,7 +58,7 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec eslint scripts/ci eslint.config.mjs
+      - run: pnpm exec eslint scripts/ci scripts/ops eslint.config.mjs
       - name: Validate workflows
         run: >-
           docker run --rm
