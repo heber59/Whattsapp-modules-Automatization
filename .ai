@@ -6,7 +6,7 @@
 - Read-only inspection does not require approval. Do not commit, push, or deploy without explicit authorization.
 
 ## 2. Language and documentation
-- Write all repository documentation, interface text, API messages, comments, logs, and test descriptions in English.
+- Write documentation, API messages, comments, logs, and test descriptions in English. Localize interface text in Colombian Spanish and English according to AGENTS.md.
 - Preserve product names, external identifiers, and the user's publication command aliases.
 - Each document must contain fewer than 500 words. Prefer directory trees or diagrams with brief comments.
 - Include the detail needed to work; avoid repeating diagrams, obvious explanations, or unnecessary theory.

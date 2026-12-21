@@ -149,6 +149,16 @@ test('merchant cookies survive reload, renew, isolate businesses and clear on lo
     await delay(100);
   }
 
+  const home = await (await fetch(origin)).text();
+  assert.match(home, /Que ningún pedido se pierda/);
+  assert.match(home, /"@type":"WebApplication"/);
+  const canonical = home.match(/rel="canonical" href="([^"]+)"/)?.[1];
+  assert.ok(canonical);
+  assert.equal(new URL(canonical).href, origin + '/');
+  assert.ok((await (await fetch(origin + '/robots.txt')).text()).includes(origin + '/sitemap.xml'));
+  assert.ok((await (await fetch(origin + '/sitemap.xml')).text()).includes('<loc>' + origin + '/</loc>'));
+  assert.match(await (await fetch(origin + '/operations')).text(), /noindex/);
+
   function browser() {
     const jar = new Map();
     return async (path, body, source = origin, method = body === undefined ? 'GET' : 'POST') => {

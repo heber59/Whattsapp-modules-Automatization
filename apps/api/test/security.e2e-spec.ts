@@ -246,7 +246,7 @@ test('Signup and commercial requests preserve credentials and authenticated purc
 test('failed fixture initialization releases sockets and exits without forced shutdown', { timeout: 20000 }, () => {
   const env: NodeJS.ProcessEnv = { ...process.env, WA_FIXTURE_FAILURE_PROBE: '1' };
   delete env.NODE_TEST_CONTEXT;
-  const result = spawnSync(process.execPath, ['--require', 'ts-node/register', '--test',
+  const result = spawnSync(process.execPath, ['--test',
     '--test-name-pattern=^failed initialization fixture probe$', __filename], {
     env, encoding: 'utf8', timeout: 15000,
   });

@@ -18,7 +18,7 @@ export function usePortal() {
 }
 
 export function Portal({ children }: { children: ReactNode }) {
-  const [language, setLanguage] = useState<'en' | 'es'>('en');
+  const [language, setLanguage] = useState<'en' | 'es'>('es');
   const [dark, setDark] = useState(false);
   const [user, setUser] = useState<Identity | null>(null);
   const [checking, setChecking] = useState(true);
@@ -27,6 +27,7 @@ export function Portal({ children }: { children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const requestVersion = useRef(0);
   const pathname = usePathname();
+  const workspace = /^\/(businesses|flows|operations|whatsapp)(\/|$)/.test(pathname);
   const router = useRouter();
   const t = useCallback((en: string, es: string) => language === 'es' ? es : en, [language]);
   const refresh = useCallback(async () => {
@@ -45,16 +46,23 @@ export function Portal({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => { queueMicrotask(() => { void refresh(); }); }, [refresh, pathname]);
   useEffect(() => {
+    const preferred = (navigator.languages ?? [navigator.language])
+      .map(locale => locale.toLowerCase().split('-')[0])
+      .find(code => code === 'es' || code === 'en');
+    let languageChoice: 'es' | 'en' = preferred ?? 'es';
+    let darkChoice = matchMedia('(prefers-color-scheme: dark)').matches;
     try {
       const savedLanguage = localStorage.getItem('wa.language');
+      if (savedLanguage === 'es' || savedLanguage === 'en') languageChoice = savedLanguage;
       const savedTheme = localStorage.getItem('wa.theme');
-      queueMicrotask(() => {
-        if (savedLanguage === 'es' || savedLanguage === 'en') setLanguage(savedLanguage);
-        setDark(savedTheme ? savedTheme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
-      });
-    } catch { /* Preferences remain usable when storage is unavailable. */ }
+      if (savedTheme) darkChoice = savedTheme === 'dark';
+    } catch { /* Browser defaults still work without storage. */ }
+    queueMicrotask(() => {
+      setLanguage(languageChoice);
+      setDark(darkChoice);
+    });
   }, []);
-  useEffect(() => { document.documentElement.lang = language; }, [language]);
+  useEffect(() => { document.documentElement.lang = language === 'es' ? 'es-CO' : 'en'; }, [language]);
   useEffect(() => { document.documentElement.dataset.theme = dark ? 'dark' : 'light'; }, [dark]);
   function openLogin(next = '/businesses') {
     setDestination(next);
@@ -67,12 +75,17 @@ export function Portal({ children }: { children: ReactNode }) {
     <header className="portal-header">
       <Link className="brand" href="/" aria-label="Whattsapp Automatization"><span className="brand-mark">w<span>↗</span></span><span>Whattsapp<span className="brand-sub">AUTOMATIZATION</span></span></Link>
       <nav className="main-nav" aria-label={t('Main navigation', 'Navegación principal')}>
+        {workspace ? <>
+          <Link href="/businesses" aria-current={pathname.startsWith('/businesses') ? 'page' : undefined}>{t('Businesses', 'Negocios')}</Link>
+          <Link href="/whatsapp" aria-current={pathname === '/whatsapp' ? 'page' : undefined}>WhatsApp</Link>
+          <Link href="/operations" aria-current={pathname === '/operations' ? 'page' : undefined}>{t('Operations', 'Operaciones')}</Link>
+          <Link href="/flows" aria-current={pathname === '/flows' ? 'page' : undefined}>{t('Flow studio', 'Flujos')}</Link>
+        </> : <>
         <Link href="/#solutions">{t('Solutions', 'Soluciones')}</Link>
-        <Link href="/#purpose">{t('Our purpose', 'Nuestro propósito')}</Link>
+        <Link href="/#purpose">{t('FAQ', 'Preguntas')}</Link>
         <Link href="/#plans">{t('Plans', 'Planes')}</Link>
         <Link href="/#contact">{t('Contact', 'Contacto')}</Link>
-        <Link href="/operations" aria-current={pathname === '/operations' ? 'page' : undefined}>Operations</Link>
-        <Link href="/flows" aria-current={pathname === '/flows' ? 'page' : undefined}>{t('Flow studio', 'Estudio de flujos')}</Link>
+      </>}
       </nav>
       <div className="header-actions">
         <div className="language-switch" role="group" aria-label={t('Language', 'Idioma')}>

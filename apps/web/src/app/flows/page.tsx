@@ -27,13 +27,20 @@ function Playground() {
     'Connect every step to the path from Start.': 'Conecta todos los pasos con el recorrido desde el inicio.',
     'Each step needs a path to an End.': 'Cada paso necesita un recorrido hacia un final.',
     'This path loops before the customer can reply. Change a connection and try again.': 'Este recorrido se repite antes de que el cliente responda. Cambia una conexión e intenta de nuevo.',
+    Start: 'Inicio', Message: 'Mensaje', Menu: 'Menú', End: 'Fin', Input: 'Pregunta',
+    Set: 'Asignar valor', Condition: 'Condición', Calculate: 'Calcular', Document: 'Documento',
+    Image: 'Imagen', Catalog: 'Catálogo', Cart: 'Carrito', Order: 'Pedido',
+    Notify: 'Notificar', Handoff: 'Pasar a un asesor',
+    'Simulation failed': 'Falló la simulación',
+    'Flow definitions must fit within 64 KiB.': 'La definición del flujo no debe superar los 64 KiB.',
+    'Invalid flow definition': 'Definición de flujo no válida',
     'Welcome': 'Bienvenido', 'How can we help?': '¿Cómo podemos ayudarte?', 'Store hours': 'Horario',
     'Pickup': 'Recogida', 'We open at 9 AM.': 'Abrimos a las 9 a. m.', 'Next': 'Siguiente',
     'Pickup is available at the counter.': 'Puedes recoger tu pedido en el mostrador.', 'See you soon!': '¡Hasta pronto!'
   };
   const translate = (message: string) => t(message, messages[message] ?? message);
 
-  const kindLabel = (kind: Kind) => kind;
+  const kindLabel = (kind: Kind) => translate(kind);
   const [steps, setSteps] = useState<Step[]>([]);
   const [selected, select] = useState('');
   const [error, setError] = useState('');
@@ -58,10 +65,10 @@ function Playground() {
   useEffect(()=>{
     if(configValid)return;
     const warn=(event:BeforeUnloadEvent)=>event.preventDefault();
-    const navigate=(event:MouseEvent)=>{if((event.target as Element|null)?.closest('a[href]')&&!window.confirm('Leave invalid configuration edits? They cannot be saved until the JSON is corrected.')){event.preventDefault();event.stopPropagation();}};
+    const navigate=(event:MouseEvent)=>{if((event.target as Element|null)?.closest('a[href]')&&!window.confirm(t('Leave invalid configuration edits? They cannot be saved until the JSON is corrected.', '¿Salir sin guardar los cambios? Para guardarlos, primero corrige el JSON.'))){event.preventDefault();event.stopPropagation();}};
     window.addEventListener('beforeunload',warn);document.addEventListener('click',navigate,true);
     return()=>{window.removeEventListener('beforeunload',warn);document.removeEventListener('click',navigate,true);};
-  },[configValid]);
+  },[configValid,t]);
   const active = steps.find((step) => step.id === selected);
   const current = steps.find((step) => step.id === at);
   function edit(next: Step[]) {
@@ -81,14 +88,14 @@ function Playground() {
     const step: Step = {
       id: crypto.randomUUID(),
       kind,
-      config: defaultConfig(kind),
+      config: defaultConfig(kind, t),
       text: kind === 'Menu' ? t('Choose an option', 'Elige una opción') : kindLabel(kind),
       x: 25 + (steps.length % 4) * 245,
       y: 35 + Math.floor(steps.length / 4) * 145,
       choices:
         kind === 'End'
           ? []
-          : kind === 'Condition' ? [{label:'True',to:''},{label:'False',to:''}]
+          : kind === 'Condition' ? [{label:t('True', 'Sí'),to:''},{label:t('False', 'No'),to:''}]
           : [{ label: kind === 'Menu' ? t('Option 1', 'Opción 1') : t('Next', 'Siguiente'), to: '' }],
     };
     edit([...steps, step]);
@@ -109,7 +116,7 @@ function Playground() {
   }
   async function importDefinition(file:File){
     try{if(file.size>65536)throw new Error('Flow definitions must fit within 64 KiB.');const definition=parseFlowDefinition(JSON.parse(await file.text()));
-      if(steps.length&&!window.confirm('Replace the current draft with this definition?'))return;
+      if(steps.length&&!window.confirm(t('Replace the current draft with this definition?', '¿Reemplazar el borrador actual con esta definición?')))return;
       edit(definition.steps);persistence.setName(definition.name);select('');setConfigValid(true);
     }catch(cause){setError(cause instanceof Error?cause.message:'Invalid flow definition');}
   }
@@ -117,7 +124,7 @@ function Playground() {
     height = Math.max(640, ...steps.map((step) => step.y + 115));
   return (
     <main className="studio">
-      <nav className="studio-route-links"><Link className="studio-back" href="/businesses">← {t("My workspace", "Mi espacio")}</Link><Link className="studio-back" href="/operations">Business operations ↗</Link><Link className="studio-back" href="/whatsapp">{t("WhatsApp setup", "Configurar WhatsApp")} ↗</Link></nav>
+      <nav className="studio-route-links"><Link className="studio-back" href="/businesses">← {t("My workspace", "Mi espacio")}</Link><Link className="studio-back" href="/operations">{t('Business operations ↗', 'Operaciones del negocio ↗')}</Link><Link className="studio-back" href="/whatsapp">{t("WhatsApp setup", "Configurar WhatsApp")} ↗</Link></nav>
       <header>
         <div>
           <h1>{t("Flow studio", "Estudio de flujos")}</h1>
@@ -147,8 +154,8 @@ function Playground() {
           <label>{t('Flow name', 'Nombre del flujo')}<input value={persistence.name} maxLength={100} disabled={!editable || !configValid || persistence.busy} onChange={event => persistence.setName(event.target.value)} /></label>
         </div>
         <div className="flow-manager-actions">
-          <button disabled={!ready || !configValid} onClick={exportDefinition}>Export definition</button>
-          <button disabled={!editable || !configValid || persistence.busy} onClick={()=>importFile.current?.click()}>Import definition</button>
+          <button disabled={!ready || !configValid} onClick={exportDefinition}>{t('Export definition', 'Exportar definición')}</button>
+          <button disabled={!editable || !configValid || persistence.busy} onClick={()=>importFile.current?.click()}>{t('Import definition', 'Importar definición')}</button>
           <input ref={importFile} type="file" accept="application/json,.json" hidden onChange={event=>{const file=event.target.files?.[0];if(file)void importDefinition(file);event.target.value='';}}/>
           <button disabled={!editable || !configValid || persistence.busy || !persistence.dirty && !!persistence.flow} onClick={() => void persistence.save()}>{persistence.busy ? t('Please wait…', 'Espera…') : t('Save draft', 'Guardar borrador')}</button>
           <button disabled={!editable || !configValid || persistence.busy || !persistence.flow || persistence.dirty} onClick={() => void persistence.publish()}>{t('Publish version', 'Publicar versión')}</button>
@@ -393,9 +400,9 @@ function Playground() {
                   {choice.label}
                 </button>
               ))}
-            {result?.state==='waiting'&&current?.kind!=='Menu'&&<form onSubmit={e=>{e.preventDefault();play(at,answer);}}><label>Customer answer<input value={answer} onChange={e=>setAnswer(e.target.value)}/></label><button>Reply</button></form>}
-            {result?.state==='paused'&&<p>Automation paused for human attention. No real notification or order was created by this preview.</p>}
-            {result&&<details><summary>Simulation variables</summary><pre>{JSON.stringify(variables,null,2)}</pre></details>}
+            {result?.state==='waiting'&&current?.kind!=='Menu'&&<form onSubmit={e=>{e.preventDefault();play(at,answer);}}><label>{t('Customer answer', 'Respuesta del cliente')}<input value={answer} onChange={e=>setAnswer(e.target.value)}/></label><button>{t('Reply', 'Responder')}</button></form>}
+            {result?.state==='paused'&&<p>{t('Automation paused for human attention. No real notification or order was created by this preview.', 'La automatización se pausó para que intervenga una persona. Esta simulación no envió avisos ni creó pedidos reales.')}</p>}
+            {result&&<details><summary>{t('Simulation variables', 'Variables de la simulación')}</summary><pre>{JSON.stringify(variables,null,2)}</pre></details>}
             {result?.state==='completed' && <small>{t("Conversation ended", "Conversación finalizada")}</small>}
           </div>
         </article>
