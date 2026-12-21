@@ -5,12 +5,12 @@ import { Portal } from './portal';
 
 export const metadata: Metadata = {
   title: 'Whattsapp Automatization',
-  description: 'Human-centered WhatsApp conversation and order automation for businesses.',
+  robots: { index: false, follow: false },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="es-CO">
       <body><Portal>{children}</Portal></body>
     </html>
   );

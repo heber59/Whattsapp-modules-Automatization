@@ -1,0 +1,35 @@
+.sales { padding-bottom: 4rem; }
+.sales a { text-decoration: none; }
+.sales-intro, .sales-faq { display: grid; grid-template-columns: 1.04fr 1fr; align-items: center; gap: 5%; padding-block: clamp(36px, 5vw, 80px); }
+.sales-intro h1 { font-size: clamp(42px, 5.35vw, 78px); margin: 22px 0; text-wrap: balance; }
+.sales-intro p { max-width: 48ch; font-size: 18px; line-height: 1.6; }
+.sales-intro .hero-actions { gap: 12px; margin-bottom: 18px; }
+.sales-intro .button-link:last-child { background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+.sample { padding: clamp(16px, 3vw, 40px); background: radial-gradient(ellipse at top right, #24685a, transparent 70%), #0a3d34; color: white; border-radius: 30px; display: grid; gap: 20px; justify-items: center; }
+.sample-switch { display: flex; padding: 4px; border-radius: 32px; background: #092e29; }
+.sample button { border-radius: 24px; padding: 11px 16px; min-height: 44px; font-size: 14px; }
+.sample button:focus-visible { outline-color: #ffad43; outline-offset: 1px; }
+.sample-switch button[aria-pressed=false] { color: white; background: transparent; }
+.sample-window { width: min(100%, 405px); border-radius: 20px; background: #f1f5ed; color: #143930; box-shadow: 0 16px 34px #032c224d; }
+.sample-title, .sample-options { display: flex; align-items: center; gap: 10px; padding: 16px; background: white; border-radius: 20px 20px 0 0; }
+.sample-title small { margin-left: auto; color: #40655a; }
+.sample-chat { display: flex; flex-direction: column; gap: 10px; padding: 16px; min-height: 255px; font-size: 14px; line-height: 1.45; }
+.sample-chat span { align-self: flex-start; border-radius: 2px 14px 14px; padding: 10px 14px; max-width: 90%; background: white; box-shadow: 0 2px 4px #092e290d; }
+.sample-chat .from-client { align-self: flex-end; background: #d4f7bd; border-radius: 14px 2px 14px 14px; }
+.sample-options { border-radius: 0 0 20px 20px; flex-wrap: wrap; }
+.sample-options button { flex: auto; background: #105743; color: white; }
+.sample-options button + button { background: #e6f5ed; color: #105743; }
+.sample > small { text-align: center; color: #e2f6ed; }
+.sales-steps { border-block: 1px solid var(--line); padding: 40px 0 60px; }
+.sales-steps article { padding: 26px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); }
+.sales-steps b { display: inline-block; background: var(--green); color: #123e33; padding: 8px 12px; border-radius: 12px; }
+.sales-steps p { margin-bottom: 0; }
+.sales-faq { align-items: start; border-bottom: 1px solid var(--line); }
+.sales-faq details { padding: 20px 0; border-bottom: 1px solid var(--line); }
+.sales-faq summary { cursor: pointer; font-weight: 700; }
+@media (max-width: 850px) {
+  .sales-intro, .sales-faq { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .sales-intro h1 { font-size: clamp(38px, 9vw, 60px); }
+  .sample-title { padding: 12px; font-size: 14px; gap: 6px; }
+  .sample button { padding-inline: 12px; }
+}
