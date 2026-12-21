@@ -26,7 +26,7 @@ CodeQL is available for public repositories. Standard Actions runners are free f
 ## Delivery
 Verified services produce tar.gz artifacts on develop/main pushes and manual runs on those branches: standalone frontend, API, or worker with production dependencies and release.json. PRs verify without generating delivery artifacts. Archives preserve dependency links and permissions.
 
-For local artifacts, build the service, then run pnpm package:web, pnpm package:api, or pnpm package:worker. Use Linux and the project's Node version.
+For local artifacts, build the service, then run pnpm package:web, pnpm package:api, or pnpm package:worker. Use Linux and the project's Node version for release. See the [pilot release checklist](pilot-release.md).
 
 Documentation changes do not restart services. Future production variables belong to each service. Hosting-secret edits do not automatically trigger CI; frontend variables embedded during build require rebuilding the frontend.
 

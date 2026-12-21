@@ -3,26 +3,27 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "pnpm --filter @wa/contracts build && ts-node src/main.ts",
-    "dev:worker": "pnpm --filter @wa/contracts build && ts-node src/worker.ts",
+    "dev": "pnpm build && node dist/main.js",
+    "dev:worker": "pnpm build && node dist/worker.js",
     "build": "pnpm --filter @wa/contracts build && tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
     "start:worker": "node dist/worker.js",
     "typecheck": "pnpm --filter @wa/contracts build && tsc --noEmit",
-    "test": "pnpm --filter @wa/contracts build && node --require ts-node/register --test src/shared/config/config.spec.ts src/modules/auth/auth.spec.ts src/modules/commercial/commercial.spec.ts src/modules/flows/*.spec.ts src/modules/whatsapp/whatsapp.engine.spec.ts",
-    "test:e2e": "pnpm --filter @wa/contracts build && node --require ts-node/register --test test/*.e2e-spec.ts",
+    "test": "pnpm build:tests && node --test .test-build/src/shared/config/config.spec.js .test-build/src/modules/auth/auth.spec.js .test-build/src/modules/commercial/commercial.spec.js .test-build/src/modules/flows/*.spec.js .test-build/src/modules/whatsapp/whatsapp.engine.spec.js",
+    "test:e2e": "pnpm build:tests && node --test .test-build/test/*.e2e-spec.js",
     "lint": "eslint src test --max-warnings=0",
-    "test:e2e:api": "pnpm --filter @wa/contracts build && node --require ts-node/register --test test/health.e2e-spec.ts test/security.e2e-spec.ts test/http-config.e2e-spec.ts test/whatsapp.e2e-spec.ts test/operations.e2e-spec.ts test/flow-mcp.e2e-spec.ts",
-    "test:e2e:worker": "pnpm --filter @wa/contracts build && node --require ts-node/register --test test/worker.e2e-spec.ts",
-    "db:migrate": "ts-node src/shared/database/migrate.ts"
+    "test:e2e:api": "pnpm build:tests && node --test .test-build/test/health.e2e-spec.js .test-build/test/security.e2e-spec.js .test-build/test/http-config.e2e-spec.js .test-build/test/whatsapp.e2e-spec.js .test-build/test/operations.e2e-spec.js .test-build/test/flow-mcp.e2e-spec.js",
+    "test:e2e:worker": "pnpm build:tests && node --test .test-build/test/worker.e2e-spec.js",
+    "db:migrate": "pnpm build && node dist/shared/database/migrate.js",
+    "build:tests": "pnpm --filter @wa/contracts build && tsc --outDir .test-build && node -e \"require('node:fs').cpSync('migrations','.test-build/migrations',{recursive:true})\""
   },
   "dependencies": {
-    "@nestjs/common": "12.4.2",
-    "@nestjs/core": "12.4.0",
-    "@nestjs/platform-express": "12.4.2",
+    "@nestjs/common": "12.5.1",
+    "@nestjs/core": "12.5.1",
+    "@nestjs/platform-express": "12.5.1",
     "@nestjs/config": "12.1.1",
     "@wa/contracts": "workspace:*",
-    "bullmq": "6.7.3",
+    "bullmq": "6.7.7",
     "ioredis": "^6.0.0",
     "pg": "^8.16.0",
     "reflect-metadata": "^0.2.2",
@@ -32,11 +33,10 @@
     "@nestjs/swagger": "12.1.1"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "@types/pg": "^8.15.0",
-    "ts-node": "10.9.2",
-    "typescript": "5.9.3",
-    "@nestjs/testing": "12.4.2"
+    "typescript": "7.1.2",
+    "@nestjs/testing": "12.6.3"
   },
   "files": [
     "dist",

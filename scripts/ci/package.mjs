@@ -20,7 +20,10 @@ if (service === 'web') {
   if (existsSync(assets)) cpSync(assets, path.join(destination, 'apps/web/public'), { recursive: true });
 } else {
   if (!existsSync(path.join(root, 'apps/api/dist/main.js'))) throw new Error('Build the backend before packaging');
-  execFileSync('pnpm', ['--filter', '@wa/api', 'deploy', '--legacy', '--prod', destination], { cwd: root, stdio: 'inherit' });
+  const args = ['--filter', '@wa/api', 'deploy', '--legacy', '--prod', destination];
+  // Use the invoking pnpm CLI directly on Windows, where pnpm.cmd needs a shell.
+  const cli = process.platform === 'win32' && process.env.npm_execpath;
+  execFileSync(cli ? process.execPath : 'pnpm', cli ? [cli, ...args] : args, { cwd: root, stdio: 'inherit' });
 }
 
 function rejectSecrets(directory) {

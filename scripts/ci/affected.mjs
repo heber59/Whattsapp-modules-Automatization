@@ -9,7 +9,7 @@ const everything = () => ({
 export function affected(files) {
   const result = Object.fromEntries(Object.keys(everything()).map((key) => [key, false]));
   const globalFiles = new Set([
-    'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.npmrc',
+    'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.pnpmfile.cjs', '.npmrc',
     '.nvmrc', 'tsconfig.base.json', 'eslint.config.mjs',
   ]);
   for (const file of files) {
