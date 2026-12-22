@@ -254,9 +254,48 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm audit --audit-level=high
 
+  containers:
+    name: Docker development and release smoke
+    needs: [changes, audit]
+    if: needs.changes.outputs.api == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.worker == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and smoke development
+        run: |
+          docker compose --env-file .env.container.example -f compose.container.yaml -p ottervia-ci-dev up --build -d --wait --wait-timeout 180
+          curl --fail --retry 10 http://localhost:3101/health
+          curl --fail http://localhost:3100/ -o /tmp/ottervia-home.html
+          grep -q Ottervia /tmp/ottervia-home.html
+          docker compose --env-file .env.container.example -f compose.container.yaml -p ottervia-ci-dev down -v
+      - name: Build and smoke production ingress (synthetic config)
+        env:
+          PRODUCTION_WEB_ORIGIN: https://ottervia.invalid
+          SUPABASE_URL: https://auth.invalid
+          SUPABASE_PUBLISHABLE_KEY: fixture-not-real
+          POSTGRES_ADMIN_PASSWORD: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+          POSTGRES_MIGRATOR_PASSWORD: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
+          POSTGRES_RUNTIME_PASSWORD: 'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc'
+          REDIS_PASSWORD: 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd'
+          WEB_AUTH_SECRET: 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'
+        run: |
+          docker compose --env-file .env.container.example -f compose.container.yaml -f compose.production.yaml -p ottervia-ci-prod up --build -d --wait --wait-timeout 180
+          curl --fail --retry 10 http://localhost:3100/ | grep -q Ottervia
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3100/webhooks/whatsapp)" = 503
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3100/webhooks/not-a-hook)" = 404
+      - name: Cleanup disposable containers
+        if: always()
+        env:
+          PRODUCTION_WEB_ORIGIN: https://ottervia.invalid
+        run: |
+          docker compose --env-file .env.container.example -f compose.container.yaml -p ottervia-ci-dev down -v
+          docker compose --env-file .env.container.example -f compose.container.yaml -f compose.production.yaml -p ottervia-ci-prod down -v
   result:
     name: Result
-    needs: [changes, tooling, contracts, web, api, worker, audit]
+    needs: [changes, tooling, contracts, web, api, worker, audit, containers]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 2

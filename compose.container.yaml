@@ -1,0 +1,140 @@
+name: ottervia-dev
+x-server: &server
+  NODE_ENV: development
+  HTTP_HOST: 0.0.0.0
+  PORT: "3001"
+  WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:3100}
+  DATABASE_URL: postgresql://wa_runtime:${POSTGRES_RUNTIME_PASSWORD:?set runtime password}@postgres:5432/wa
+  REDIS_URL: redis://:${REDIS_PASSWORD:?set Redis password}@redis:6379
+  WEB_AUTH_SECRET: ${WEB_AUTH_SECRET:?set session secret}
+  SUPABASE_URL: ${SUPABASE_URL:-}
+  SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY:-}
+  SUPABASE_ALLOW_DOCKER_HOST: ${SUPABASE_ALLOW_DOCKER_HOST:-false}
+  META_ACCESS_TOKEN: ${META_ACCESS_TOKEN:-}
+  META_APP_SECRET: ${META_APP_SECRET:-}
+  META_VERIFY_TOKEN: ${META_VERIFY_TOKEN:-}
+  META_PHONE_NUMBER_ID: ${META_PHONE_NUMBER_ID:-}
+  META_BUSINESS_ID: ${META_BUSINESS_ID:-}
+  META_GRAPH_VERSION: ${META_GRAPH_VERSION:-}
+  META_APP_ID: ${META_APP_ID:-}
+  META_TENANT_ENCRYPTION_KEY: ${META_TENANT_ENCRYPTION_KEY:-}
+  BILLING_PROVIDER: ${BILLING_PROVIDER:-disabled}
+  BILLING_ENFORCE: ${BILLING_ENFORCE:-false}
+  BILLING_MP_ACCESS_TOKEN: ${BILLING_MP_ACCESS_TOKEN:-}
+  BILLING_MP_WEBHOOK_SECRET: ${BILLING_MP_WEBHOOK_SECRET:-}
+  OTTI_MODE: ${OTTI_MODE:-rules}
+  OTTI_ALLOW_REMOTE_PROVIDER: ${OTTI_ALLOW_REMOTE_PROVIDER:-false}
+  OTTI_BASE_URL: ${OTTI_BASE_URL:-}
+  OTTI_MODEL: ${OTTI_MODEL:-}
+  OTTI_API_KEY: ${OTTI_API_KEY:-}
+x-app: &app
+  build:
+    context: .
+    target: dev
+  init: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  stop_grace_period: 30s
+  restart: unless-stopped
+services:
+  postgres:
+    build:
+      context: .
+      target: database
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: wa
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?set admin password}
+      POSTGRES_RUNTIME_PASSWORD: ${POSTGRES_RUNTIME_PASSWORD:?set runtime password}
+      POSTGRES_MIGRATOR_PASSWORD: ${POSTGRES_MIGRATOR_PASSWORD:?set migration password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks: [data]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U postgres -d wa"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set Redis password}
+    command: ["sh","-c","exec redis-server --appendonly yes --maxmemory-policy noeviction --requirepass \"$$REDIS_PASSWORD\""]
+    volumes:
+      - redis_data:/data
+    networks: [data]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL","REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  migrate:
+    <<: *app
+    restart: "no"
+    environment:
+      <<: *server
+      DATABASE_URL: postgresql://wa_migrator:${POSTGRES_MIGRATOR_PASSWORD:?set migration password}@postgres:5432/wa
+    command: ["node","docker/migrate.cjs"]
+    networks: [data]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+  api:
+    <<: *app
+    environment: *server
+    command: ["node","dist/main.js"]
+    networks: [app,data]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    ports:
+      - "127.0.0.1:${API_PORT:-3101}:3001"
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3001/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+  worker:
+    <<: *app
+    environment: *server
+    command: ["node","dist/worker.js"]
+    networks: [app,data]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD","node","-e","const Redis=require('ioredis');const r=new Redis(process.env.REDIS_URL,{maxRetriesPerRequest:1});r.get('wa:ops:system-worker').then(v=>{r.disconnect();if(!v||Date.now()-Number(v)>45000)process.exit(1)}).catch(()=>{r.disconnect();process.exit(1)})"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+  web:
+    <<: *app
+    working_dir: /workspace/apps/web
+    command: ["pnpm","exec","next","dev","--hostname","0.0.0.0","--port","3000"]
+    environment:
+      NODE_ENV: development
+      HOSTNAME: 0.0.0.0
+      PORT: "3000"
+      WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:3100}
+      API_INTERNAL_URL: http://api:3001
+      WEB_AUTH_SECRET: ${WEB_AUTH_SECRET:?set session secret}
+      NEXT_TELEMETRY_DISABLED: "1"
+    networks: [app]
+    depends_on:
+      api: {condition: service_healthy}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3100}:3000"
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3000/').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 10s
+      retries: 12
+      start_period: 30s
+networks:
+  app: {}
+  data: {internal: true}
+volumes:
+  postgres_data:
+  redis_data:

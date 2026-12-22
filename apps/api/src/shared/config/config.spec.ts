@@ -59,3 +59,12 @@ test('billing defaults disabled and only enables with HTTPS and complete server-
   assert.throws(()=>validateEnvironment(values));
   assert.equal(validateEnvironment({...values,WEB_ORIGIN:'https://example.invalid'}).BILLING_PROVIDER,'mercadopago');
 });
+
+test('Docker host auth requires explicit development opt-in; production requires HTTPS', () => {
+  const options={...valid,SUPABASE_URL:'http://host.docker.internal:54321',SUPABASE_PUBLISHABLE_KEY:'fixture'};
+  assert.throws(()=>validateEnvironment(options));
+  assert.equal(validateEnvironment({...options,SUPABASE_ALLOW_DOCKER_HOST:'true'}).SUPABASE_URL,options.SUPABASE_URL);
+  assert.throws(()=>validateEnvironment({...options,NODE_ENV:'production',SUPABASE_ALLOW_DOCKER_HOST:'true'}));
+  assert.throws(()=>validateEnvironment({...valid,NODE_ENV:'production',CONTAINER_PRODUCTION:'true'}));
+  assert.equal(validateEnvironment({...valid,NODE_ENV:'production',CONTAINER_PRODUCTION:'true',WEB_ORIGIN:'https://example.invalid',SUPABASE_URL:'https://example.invalid',SUPABASE_PUBLISHABLE_KEY:'fixture',WEB_AUTH_SECRET:'c'.repeat(64),DATABASE_URL:'postgresql://local:'+'a'.repeat(64)+'@localhost:55432/wa',REDIS_URL:'redis://:'+'b'.repeat(64)+'@localhost:56379'}).CONTAINER_PRODUCTION,'true');
+});

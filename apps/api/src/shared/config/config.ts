@@ -32,6 +32,8 @@ const environmentSchema = z.object({
   DATABASE_URL: urlWithProtocols(['postgres:', 'postgresql:']),
   REDIS_URL: urlWithProtocols(['redis:', 'rediss:']),
   SUPABASE_URL: optionalText,
+  SUPABASE_ALLOW_DOCKER_HOST: z.enum(['true','false']).default('false'),
+  CONTAINER_PRODUCTION: z.enum(['true','false']).default('false'),
   SUPABASE_PUBLISHABLE_KEY: optionalText,
   WEB_AUTH_SECRET: z.preprocess((value) => value === '' ? undefined : value, z.string().min(32).max(512).optional()),
   OTTI_MODE: z.enum(['rules','local','remote']).default('rules'),
@@ -82,10 +84,13 @@ const environmentSchema = z.object({
   if (Boolean(config.SUPABASE_URL) !== Boolean(config.SUPABASE_PUBLISHABLE_KEY)) {
     context.addIssue({ code: 'custom', path: ['SUPABASE_URL'], message: 'Configure both Supabase variables' });
   }
+  if(config.CONTAINER_PRODUCTION === 'true' && (config.NODE_ENV !== 'production' || !config.WEB_ORIGIN.startsWith('https://') || !/^[0-9a-f]{64}$/i.test(config.WEB_AUTH_SECRET ?? '') || !config.SUPABASE_URL?.startsWith('https://') || config.SUPABASE_ALLOW_DOCKER_HOST !== 'false' || ![config.DATABASE_URL,config.REDIS_URL].every(value=>{try{return /^[0-9a-f]{64}$/i.test(new URL(value).password)}catch{return false}}))) {
+    context.addIssue({code:'custom',path:['CONTAINER_PRODUCTION'],message:'Production container requires HTTPS web/auth origins and session configuration'});
+  }
   if (config.SUPABASE_URL) {
     try {
       const url = new URL(config.SUPABASE_URL);
-      const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+      const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) || (config.NODE_ENV === 'development' && config.SUPABASE_ALLOW_DOCKER_HOST === 'true' && url.hostname === 'host.docker.internal');
       if (url.protocol !== 'https:' && !(url.protocol === 'http:' && local && config.NODE_ENV !== 'production')) throw new Error();
       if (url.username || url.password || url.search || url.hash || url.pathname !== '/') throw new Error();
     } catch {

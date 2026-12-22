@@ -228,6 +228,14 @@ test('merchant cookies survive reload, renew, isolate businesses and clear on lo
   assert(created.ok);
   const { id } = await created.json();
   const flowPath = 'businesses/' + id + '/flows';
+  const ottiPath = 'businesses/' + id + '/otti/propose';
+  const ottiPrompt = {prompt:'Create a clothing flow',language:'en'};
+  assert.equal((await visitor(ottiPath,ottiPrompt)).status,401);
+  assert.equal((await bob(ottiPath,ottiPrompt)).status,404);
+  assert.equal((await alice(ottiPath,ottiPrompt,'https://unrelated.invalid')).status,403);
+  const otti=await alice(ottiPath,ottiPrompt);
+  assert.equal(otti.status,200);
+  assert.equal((await otti.json()).requiresReview,true);
   const billingPath='businesses/'+id+'/billing';
   assert.equal((await visitor(billingPath)).status,401);
   assert.equal((await bob(billingPath)).status,404);
