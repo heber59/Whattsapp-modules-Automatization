@@ -17,6 +17,7 @@ export class BillingService {
   }
   async status(user:Principal,business:string) {
     const membership=await this.access(user,business);
+    if (this.repository.authoring) return {plan,checkoutAvailable:false,canManage:false,subscription:null};
     const sub=await this.repository.status(business);
     return {
       plan, checkoutAvailable:this.gateway.enabled(), canManage:membership.role==='owner',
@@ -29,6 +30,7 @@ export class BillingService {
   }
   async subscribe(user:Principal,business:string) {
     await this.access(user,business,true);
+    if (this.repository.authoring) throw new ServiceUnavailableException('Live billing is disabled in local authoring mode');
     if (!this.gateway.enabled()) throw new ServiceUnavailableException('Billing unavailable');
     const email=z.email().max(254).safeParse(user.email);
     if (!email.success) throw new BadRequestException('Verified account email required');
@@ -48,6 +50,7 @@ export class BillingService {
   }
   async cancel(user:Principal,business:string) {
     await this.access(user,business,true);
+    if (this.repository.authoring) throw new ServiceUnavailableException('Live billing is disabled in local authoring mode');
     const sub=await this.repository.status(business);
     if (!sub?.provider_id) throw new ConflictException('No confirmed subscription to cancel');
     if (sub.status==='cancelled') return this.status(user,business);
@@ -58,6 +61,7 @@ export class BillingService {
   }
   async reconcile(user:Principal,business:string) {
     await this.access(user,business,true);
+    if (this.repository.authoring) throw new ServiceUnavailableException('Live billing is disabled in local authoring mode');
     const sub=await this.repository.status(business);
     if (!sub?.provider_id) throw new ConflictException('No confirmed provider reference; review with support');
     await this.subscriptionNotice(sub.provider_id);

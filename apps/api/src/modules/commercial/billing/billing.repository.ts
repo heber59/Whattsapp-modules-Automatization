@@ -9,6 +9,7 @@ export type Subscription = {
 @Injectable()
 export class BillingRepository {
   constructor(private readonly database: DatabaseService) {}
+  get authoring() { return this.database.authoring; }
   async status(business: string): Promise<Subscription | null> {
     return (await this.database.query<Subscription>('SELECT * FROM app.billing_subscriptions WHERE business_id=$1',[business])).rows[0] ?? null;
   }

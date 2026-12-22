@@ -15,7 +15,7 @@ RUN pnpm --filter @wa/api build
 FROM deps AS dev
 ENV NODE_ENV=development
 WORKDIR /workspace/apps/api
-RUN mkdir -p docker && cp /workspace/docker/migrate.cjs docker/migrate.cjs
+RUN mkdir -p docker && cp /workspace/docker/migrate.cjs /workspace/docker/authoring-rls.sql docker/
 CMD ["node","dist/main.js"]
 
 FROM deps AS api-build
@@ -25,7 +25,7 @@ FROM node:22.22.2-bookworm-slim AS api
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=api-build --chown=node:node /workspace/release-api/ ./
-COPY --chown=node:node docker/migrate.cjs ./docker/migrate.cjs
+COPY --chown=node:node docker/migrate.cjs docker/authoring-rls.sql ./docker/
 USER node
 CMD ["node","dist/main.js"]
 

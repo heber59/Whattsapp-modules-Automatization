@@ -1,6 +1,7 @@
 name: ottervia-dev
 x-server: &server
   NODE_ENV: development
+  DB_ACCESS_MODE: authoring
   HTTP_HOST: 0.0.0.0
   PORT: "3001"
   WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:3100}
@@ -75,6 +76,7 @@ services:
     restart: "no"
     environment:
       <<: *server
+      DB_ACCESS_MODE: host
       DATABASE_URL: postgresql://wa_migrator:${POSTGRES_MIGRATOR_PASSWORD:?set migration password}@postgres:5432/wa
     command: ["node","docker/migrate.cjs"]
     networks: [data]

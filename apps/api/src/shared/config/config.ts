@@ -34,6 +34,7 @@ const environmentSchema = z.object({
   SUPABASE_URL: optionalText,
   SUPABASE_ALLOW_DOCKER_HOST: z.enum(['true','false']).default('false'),
   CONTAINER_PRODUCTION: z.enum(['true','false']).default('false'),
+  DB_ACCESS_MODE: z.enum(['host','authoring']).default('host'),
   SUPABASE_PUBLISHABLE_KEY: optionalText,
   WEB_AUTH_SECRET: z.preprocess((value) => value === '' ? undefined : value, z.string().min(32).max(512).optional()),
   OTTI_MODE: z.enum(['rules','local','remote']).default('rules'),
@@ -84,8 +85,29 @@ const environmentSchema = z.object({
   if (Boolean(config.SUPABASE_URL) !== Boolean(config.SUPABASE_PUBLISHABLE_KEY)) {
     context.addIssue({ code: 'custom', path: ['SUPABASE_URL'], message: 'Configure both Supabase variables' });
   }
-  if(config.CONTAINER_PRODUCTION === 'true' && (config.NODE_ENV !== 'production' || !config.WEB_ORIGIN.startsWith('https://') || !/^[0-9a-f]{64}$/i.test(config.WEB_AUTH_SECRET ?? '') || !config.SUPABASE_URL?.startsWith('https://') || config.SUPABASE_ALLOW_DOCKER_HOST !== 'false' || ![config.DATABASE_URL,config.REDIS_URL].every(value=>{try{return /^[0-9a-f]{64}$/i.test(new URL(value).password)}catch{return false}}))) {
-    context.addIssue({code:'custom',path:['CONTAINER_PRODUCTION'],message:'Production container requires HTTPS web/auth origins and session configuration'});
+  // The restricted container role currently supports local authoring only.
+  if (config.DB_ACCESS_MODE === 'authoring') {
+    const localAuth = !config.SUPABASE_URL || /^http:\/\/(127\.0\.0\.1|localhost|host\.docker\.internal)(:\d+)?\/?$/.test(config.SUPABASE_URL);
+    const forbidden = [config.META_ACCESS_TOKEN, config.META_APP_SECRET, config.META_VERIFY_TOKEN, config.META_PHONE_NUMBER_ID,
+      config.META_BUSINESS_ID, config.META_GRAPH_VERSION, config.META_APP_ID, config.META_TENANT_ENCRYPTION_KEY,
+      config.BILLING_MP_ACCESS_TOKEN, config.BILLING_MP_WEBHOOK_SECRET, config.OTTI_API_KEY, config.OTTI_MODEL, config.OTTI_BASE_URL];
+    if (!['development','test'].includes(config.NODE_ENV) || config.CONTAINER_PRODUCTION !== 'false'
+      || config.BILLING_PROVIDER !== 'disabled' || config.BILLING_ENFORCE !== 'false' || config.OTTI_MODE !== 'rules'
+      || config.OTTI_ALLOW_REMOTE_PROVIDER !== 'false' || forbidden.some(Boolean) || !localAuth) {
+      context.addIssue({code:'custom',path:['DB_ACCESS_MODE'],message:'Authoring requires local auth, rules-only Otti and no external providers'});
+    }
+    try {
+      const database = new URL(config.DATABASE_URL), redis = new URL(config.REDIS_URL), origin = new URL(config.WEB_ORIGIN);
+      const loopback=['localhost','127.0.0.1','[::1]'];
+      if (database.username !== 'wa_runtime' || ![...loopback,'postgres'].includes(database.hostname)
+        || ![...loopback,'redis'].includes(redis.hostname) || !loopback.includes(origin.hostname)) throw Error();
+    } catch { context.addIssue({code:'custom',path:['DATABASE_URL'],message:'Authoring requires local database, queue and browser origin with restricted runtime role'}); }
+  }
+  if (config.CONTAINER_PRODUCTION === 'true') {
+    context.addIssue({code:'custom',path:['CONTAINER_PRODUCTION'],message:'Production is blocked pending scoped provider and worker database policies'});
+  }
+  if (config.DB_ACCESS_MODE !== 'authoring' && /^postgres(?:ql)?:\/\/wa_runtime(?::|@)/.test(config.DATABASE_URL)) {
+    context.addIssue({code:'custom',path:['DB_ACCESS_MODE'],message:'Restricted runtime requires the authoring policy bundle'});
   }
   if (config.SUPABASE_URL) {
     try {

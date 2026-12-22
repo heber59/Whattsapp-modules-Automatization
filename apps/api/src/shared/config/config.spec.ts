@@ -66,5 +66,15 @@ test('Docker host auth requires explicit development opt-in; production requires
   assert.equal(validateEnvironment({...options,SUPABASE_ALLOW_DOCKER_HOST:'true'}).SUPABASE_URL,options.SUPABASE_URL);
   assert.throws(()=>validateEnvironment({...options,NODE_ENV:'production',SUPABASE_ALLOW_DOCKER_HOST:'true'}));
   assert.throws(()=>validateEnvironment({...valid,NODE_ENV:'production',CONTAINER_PRODUCTION:'true'}));
-  assert.equal(validateEnvironment({...valid,NODE_ENV:'production',CONTAINER_PRODUCTION:'true',WEB_ORIGIN:'https://example.invalid',SUPABASE_URL:'https://example.invalid',SUPABASE_PUBLISHABLE_KEY:'fixture',WEB_AUTH_SECRET:'c'.repeat(64),DATABASE_URL:'postgresql://local:'+'a'.repeat(64)+'@localhost:55432/wa',REDIS_URL:'redis://:'+'b'.repeat(64)+'@localhost:56379'}).CONTAINER_PRODUCTION,'true');
+  assert.throws(()=>validateEnvironment({...valid,NODE_ENV:'production',CONTAINER_PRODUCTION:'true',WEB_ORIGIN:'https://example.invalid',SUPABASE_URL:'https://example.invalid',SUPABASE_PUBLISHABLE_KEY:'fixture',WEB_AUTH_SECRET:'c'.repeat(64),DATABASE_URL:'postgresql://local:'+'a'.repeat(64)+'@localhost:55432/wa',REDIS_URL:'redis://:'+'b'.repeat(64)+'@localhost:56379'}));
+});
+test('authoring is local, restricted, rules-only and rejects all live providers', () => {
+  const settings={...valid,DB_ACCESS_MODE:'authoring',DATABASE_URL:'postgresql://wa_runtime:fixture@localhost:55432/wa'};
+  assert.equal(validateEnvironment(settings).DB_ACCESS_MODE,'authoring');
+  for (const patch of [
+    {NODE_ENV:'production'}, {CONTAINER_PRODUCTION:'true'}, {DB_ACCESS_MODE:'host'},
+    {DATABASE_URL:valid.DATABASE_URL}, {META_APP_SECRET:'fixture'}, {META_APP_ID:'12345'},
+    {BILLING_PROVIDER:'mercadopago'}, {BILLING_ENFORCE:'true'}, {OTTI_MODE:'local'}, {OTTI_ALLOW_REMOTE_PROVIDER:'true'},
+    {SUPABASE_URL:'https://auth.invalid',SUPABASE_PUBLISHABLE_KEY:'fixture'},
+  ]) assert.throws(()=>validateEnvironment({...settings,...patch}));
 });
