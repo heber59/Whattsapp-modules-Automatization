@@ -96,7 +96,7 @@ export function BusinessArea({ businessId }: { businessId?: string }) {
   return (
     <main className="account-page">
       <nav className="account-nav" aria-label={t("Account", "Cuenta")}>
-        <Link className="eyebrow" href="/">Whattsapp Automatization</Link>
+        <Link className="eyebrow" href="/">Ottervia</Link>
         <button className="secondary-button" onClick={() => void logout()} disabled={pending}>{t('Sign out', 'Cerrar sesión')}</button>
       </nav>
       <p className="workspace-shortcuts"><Link className="button-link" href="/flows">{t("Create a flow", "Crear un flujo")} ↗</Link><Link className="button-link secondary-button" href="/whatsapp">{t("WhatsApp setup", "Configurar WhatsApp")} ↗</Link></p>

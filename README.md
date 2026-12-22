@@ -1,4 +1,6 @@
-# Whattsapp Automatization
+# Ottervia
+
+Ottervia is the product name; existing repository, workspace identifiers and deployment resource names remain unchanged for compatibility.
 
 A micro-SaaS platform for businesses to create configurable WhatsApp conversations, sales journeys, and human-assisted processes.
 

@@ -87,6 +87,11 @@ test('merchant cookies survive reload, renew, isolate businesses and clear on lo
       return send(201, business);
     }
     if (req.url === '/businesses') return send(200, owned);
+    const ottiRoute = /^\/businesses\/([^/]+)\/otti\/propose$/.exec(req.url);
+    if(ottiRoute){
+      if(!owned.some(business=>business.id===ottiRoute[1]))return send(404,{});
+      return send(200,{kind:'clarification',source:'rules',message:'Review before saving',questions:['What options?'],references:[],requiresReview:true});
+    }
     const billingRoute = /^\/businesses\/([^/]+)\/billing(?:\/(checkout|cancel|refresh))?$/.exec(req.url);
     if (billingRoute) {
       if (!owned.some(business => business.id === billingRoute[1])) return send(404, {});
@@ -153,6 +158,11 @@ test('merchant cookies survive reload, renew, isolate businesses and clear on lo
     assert(i < 50, 'web did not become ready');
     await delay(100);
   }
+
+  const home = await (await fetch(origin)).text();
+  assert.match(home, /<title>Ottervia<\/title>/);
+  assert.match(home, /aria-label="Ottervia"/);
+  assert(!home.includes("Whattsapp Automatization"));
 
   function browser() {
     const jar = new Map();

@@ -4,8 +4,8 @@ import './globals.css';
 import { Portal } from './portal';
 
 export const metadata: Metadata = {
-  title: 'Whattsapp Automatization',
-  description: 'Human-centered WhatsApp conversation and order automation for businesses.',
+  title: 'Ottervia',
+  description: 'Ottervia: conversation and order automation for businesses on WhatsApp.',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

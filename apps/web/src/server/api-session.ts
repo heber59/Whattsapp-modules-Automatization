@@ -74,7 +74,7 @@ async function json(request: NextRequest, limit = 16384): Promise<unknown> {
 async function upstream(path: string, method: AuthenticatedMethod, body?: unknown, token?: string): Promise<Response> {
   const config = configuration();
   return fetch(config.api + path, {
-    method, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(10000),
+    method, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(path.endsWith('/otti/propose') ? 25000 : 10000),
     headers: {
       'Content-Type': 'application/json',
       ...(path.startsWith('/auth/web/') ? { 'X-Web-Auth-Key': config.secret } : {}),
@@ -193,6 +193,11 @@ export async function flows(request: NextRequest, path: string, method: Authenti
     return reply({ message: 'Invalid flow request' }, 400);
   }
   return authenticatedRequest(request, path, method, true);
+}
+
+export async function otti(request:NextRequest,businessId:string):Promise<NextResponse> {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(businessId)) return reply({message:'Invalid business'},400);
+  return authenticatedRequest(request,'/businesses/'+businessId+'/otti/propose','POST',true);
 }
 
 export async function billing(request:NextRequest,businessId:string,action:'status'|'checkout'|'cancel'|'refresh',method:'GET'|'POST'):Promise<NextResponse> {

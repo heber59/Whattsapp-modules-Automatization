@@ -34,7 +34,7 @@ export default function ForgotPasswordPage() {
 
   return (
     <main className="account-page">
-      <Link className="eyebrow" href="/">Whattsapp Automatization</Link>
+      <Link className="eyebrow" href="/">Ottervia</Link>
       <h1>{t('Reset your password.', 'Restablece tu contraseña.')}</h1>
       <p>{t('Enter your email to request a password reset link.', 'Ingresa tu correo para solicitar un enlace de recuperación.')}</p>
       {sent && <p className="form-feedback" role="status">{t('If an account is eligible, you will receive a password reset email. Check your inbox and spam folder.', 'Si la cuenta es válida, recibirás un correo para restablecer tu contraseña. Revisa también la carpeta de spam.')}</p>}

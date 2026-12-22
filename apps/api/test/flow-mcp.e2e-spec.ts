@@ -35,6 +35,23 @@ test('MCP authors portable flows with business isolation, simulation, revision c
     const business = (await (await request('/businesses', { name: 'MCP fixture' })).json() as { id: string }).id;
     businesses.push(business);
     const path = '/businesses/' + business + '/mcp';
+    const ottiPath = '/businesses/' + business + '/otti/propose';
+    const prompt = {prompt:'Crea un flujo para mi tienda de ropa que pregunte talla, color y cantidad',language:'es'};
+    const db=app.get(DatabaseService);
+    const before=(await db.query('SELECT count(*) FROM app.flows WHERE business_id=$1',[business])).rows[0]?.count;
+    assert.equal((await request(ottiPath,prompt,'bob')).status,404);
+    const proposalResponse=await request(ottiPath,prompt);
+    assert.equal(proposalResponse.status,200);
+    const proposal=await proposalResponse.json() as {source:string;kind:string;requiresReview:boolean;definition:{steps:{config?:{variable?:string}}[]}};
+    assert.equal(proposal.source,'rules');assert.equal(proposal.kind,'proposal');assert(proposal.requiresReview);
+    assert(proposal.definition.steps.some(s=>s.config?.variable==='size'));
+    assert.equal((await db.query('SELECT count(*) FROM app.flows WHERE business_id=$1',[business])).rows[0]?.count,before);
+    assert.equal((await request(ottiPath,{prompt:'x'})).status,400);
+    const operator=(await db.query<{id:string}>('SELECT id FROM app.users WHERE auth_user_id=$1',[bob])).rows[0]!.id;
+    await db.query("INSERT INTO app.memberships(business_id,user_id,role) VALUES($1,$2,'operator')",[business,operator]);
+    assert.equal((await request(ottiPath,prompt,'bob')).status,403);
+    await db.query('DELETE FROM app.memberships WHERE business_id=$1 AND user_id=$2',[business,operator]);
+
     const operationsPath = '/businesses/' + business + '/operations';
     assert.equal((await fetch(origin + operationsPath, { headers: { Authorization: 'Bearer bob' } })).status, 404);
     assert.equal((await fetch(origin + operationsPath + '/conversations/573001234567', { headers: { Authorization: 'Bearer bob' } })).status, 404);

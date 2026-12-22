@@ -34,6 +34,11 @@ const environmentSchema = z.object({
   SUPABASE_URL: optionalText,
   SUPABASE_PUBLISHABLE_KEY: optionalText,
   WEB_AUTH_SECRET: z.preprocess((value) => value === '' ? undefined : value, z.string().min(32).max(512).optional()),
+  OTTI_MODE: z.enum(['rules','local','remote']).default('rules'),
+  OTTI_BASE_URL: optionalText,
+  OTTI_MODEL: optionalText,
+  OTTI_API_KEY: optionalText,
+  OTTI_ALLOW_REMOTE_PROVIDER: z.enum(['true','false']).default('false'),
   META_ACCESS_TOKEN: optionalText,
   META_TENANT_ENCRYPTION_KEY: z.preprocess((value) => value === '' ? undefined : value, z.string().regex(/^[0-9a-f]{64}$/i).optional()),
   META_APP_SECRET: optionalText,
@@ -53,6 +58,16 @@ const environmentSchema = z.object({
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1000).max(3600000).default(60000),
   RATE_LIMIT_PREFIX: z.string().regex(/^[a-zA-Z0-9:-]{1,64}$/).default('wa:rate'),
 }).superRefine((config, context) => {
+  if (config.OTTI_MODE!=='rules') {
+    try {
+      if (!config.OTTI_BASE_URL || !config.OTTI_MODEL) throw new Error();
+      const url = new URL(config.OTTI_BASE_URL);
+      const local=['localhost','127.0.0.1','[::1]'].includes(url.hostname);
+      if(url.username||url.password||url.search||url.hash||!/^\/v1\/?$/.test(url.pathname))throw new Error();
+      if(config.OTTI_MODE==='local'&&(!local||!['http:','https:'].includes(url.protocol)))throw new Error();
+      if(config.OTTI_MODE==='remote'&&(local||url.protocol!=='https:'||config.OTTI_ALLOW_REMOTE_PROVIDER!=='true'||!config.OTTI_API_KEY))throw new Error();
+    } catch { context.addIssue({code:'custom',path:['OTTI_MODE'],message:'Invalid Otti model configuration'}); }
+  }
   try {
     const origin = new URL(config.META_GRAPH_ORIGIN);
     const test = config.NODE_ENV === 'test' && ['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname) && origin.protocol === 'http:';

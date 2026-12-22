@@ -35,3 +35,8 @@
 .node-config { border-block:1px solid var(--line);padding:8px 0; }
 .node-config input[type=checkbox] { width:auto; }
 .operations article + article { border-top:1px solid var(--line); }
+
+.otti-panel { margin-bottom: 1rem; display: flex; flex-direction: column; align-items: flex-start; gap: .65rem; }
+.otti-panel textarea { width: 100%; min-height: 4.5rem; padding: .65rem; border: 1px solid var(--line, #bbb); border-radius: .5rem; font: inherit; color: inherit; background: transparent; }
+.otti-panel .otti-result { width: 100%; max-height: 32rem; overflow: auto; overflow-wrap: anywhere; }
+.otti-panel .otti-result li { margin: .35rem 0; }
