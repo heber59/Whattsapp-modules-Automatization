@@ -7,6 +7,7 @@ onlyBuiltDependencies:
   - sharp
   - unrs-resolver
 
-# Fix for GHSA-g3hv-75wg-m249 until upstream tools update their dependency.
+# Security updates for transitive tooling dependencies until upstream updates.
 overrides:
-  'minimatch@>=7.0.0 <11.0.1': 11.0.1
+  'minimatch@>=7.0.0 <11.0.10': 11.0.10
+  'cross-spawn@>=7.0.0 <7.1.1': 7.1.1

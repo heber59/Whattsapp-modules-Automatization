@@ -4,7 +4,7 @@ import { publicOrigin } from './public-origin';
 
 export const dynamic = 'force-dynamic';
 
-const title = 'Ventas y pedidos por WhatsApp para pymes en Colombia | Whattsapp Automatization';
+const title = 'Ventas y pedidos por WhatsApp para pymes en Colombia | Ottervia';
 const description = 'Automatiza preguntas frecuentes, toma pedidos y pasa la conversación a tu equipo. Prueba los ejemplos de tienda y restaurante y consulta planes en pesos colombianos.';
 
 export function generateMetadata(): Metadata {
@@ -21,7 +21,7 @@ export default function Home() {
   const software = {
     '@context': 'https://schema.org',
     '@type': 'WebApplication',
-    name: 'Whattsapp Automatization',
+    name: 'Ottervia',
     url: publicOrigin(),
     applicationCategory: 'BusinessApplication',
     operatingSystem: 'Web',

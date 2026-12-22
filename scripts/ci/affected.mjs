@@ -10,10 +10,10 @@ export function affected(files) {
   const result = Object.fromEntries(Object.keys(everything()).map((key) => [key, false]));
   const globalFiles = new Set([
     'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.pnpmfile.cjs', '.npmrc',
-    '.nvmrc', 'tsconfig.base.json', 'eslint.config.mjs',
+    '.nvmrc', 'tsconfig.base.json', 'eslint.config.mjs', 'Dockerfile', '.dockerignore', 'compose.container.yaml', 'compose.production.yaml', '.env.container.example',
   ]);
   for (const file of files) {
-    if (globalFiles.has(file) || file.startsWith('.github/workflows/') || file.startsWith('scripts/ci/')) {
+    if (globalFiles.has(file) || file.startsWith('.github/workflows/') || file.startsWith('scripts/ci/') || file.startsWith('scripts/ops/') || file.startsWith('docker/')) {
       return everything();
     }
     if (file.startsWith('apps/web/')) result.web = true;

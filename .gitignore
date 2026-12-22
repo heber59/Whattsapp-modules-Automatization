@@ -10,3 +10,9 @@ coverage/
 .DS_Store
 .delivery/
 .test-build/
+
+# Private operations artifacts (contain encrypted application data).
+*.wabk
+.wa-backup-*/
+
+!.env.container.example

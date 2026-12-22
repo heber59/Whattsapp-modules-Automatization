@@ -7,6 +7,7 @@ import { WhatsAppRepository } from './whatsapp.repository';
 
 const timestamp = z.string().regex(/^[0-9]{1,12}$/).transform(Number).refine((value) => value > 0 && value < 8640000000000);
 const payload = z.object({ object: z.literal('whatsapp_business_account'), entry: z.array(z.object({
+  id: z.string().regex(/^[0-9]{5,30}$/).optional(),
   changes: z.array(z.object({ field: z.string(), value: z.object({
     metadata: z.object({ phone_number_id: z.string() }).optional(),
     messages: z.array(z.object({ id: z.string().min(1).max(255), from: z.string().regex(/^[1-9][0-9]{6,14}$/), timestamp,
@@ -44,14 +45,22 @@ export class WhatsAppWebhookController {
     if (!parsed.success) throw new BadRequestException('Invalid WhatsApp webhook payload');
     const phone = this.config.get<string>('META_PHONE_NUMBER_ID');
     const business = this.config.get<string>('META_BUSINESS_ID');
-    if (!phone || !business) return { received: true };
     for (const entry of parsed.data.entry) for (const change of entry.changes) {
-      if (change.field !== 'messages' || change.value.metadata?.phone_number_id !== phone) continue;
-      const messages = (change.value.messages ?? []).map((item) => ({ id: item.id, sender: item.from,
+      const incomingPhone = change.value.metadata?.phone_number_id;
+      if (change.field !== 'messages' || !incomingPhone) continue;
+      // Phone ownership is resolved only after the shared app signature has been verified.
+      let owner: string | undefined;
+      if (phone && business && incomingPhone === phone) owner = business;
+      else if (entry.id) owner = (await this.repository.tenantChannel(incomingPhone,entry.id))?.businessId;
+      if (!owner) continue;
+      const legacy = phone && business && incomingPhone===phone;
+      const mustCheck = this.config.get('BILLING_ENFORCE')===true || this.config.get('BILLING_ENFORCE')==='true';
+      const acceptMessages = legacy || !mustCheck || await this.repository.tenantEntitled(owner);
+      const messages = (acceptMessages ? change.value.messages ?? [] : []).map((item) => ({ id: item.id, sender: item.from,
         text: item.type === 'text' ? item.text?.body ?? null : null, sentAt: new Date(item.timestamp * 1000) }));
       const statuses = (change.value.statuses ?? []).filter((item) => ['sent','delivered','read','failed'].includes(item.status))
         .map((item) => ({ id: item.id, status: item.status, at: new Date(item.timestamp * 1000) }));
-      await this.repository.ingest(phone,business,messages,statuses);
+      await this.repository.ingest(incomingPhone,owner,messages,statuses);
     }
     return { received: true };
   }

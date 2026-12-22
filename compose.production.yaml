@@ -1,0 +1,47 @@
+name: ottervia-prod
+x-prod: &prod
+  build:
+    target: api
+  environment:
+    NODE_ENV: production
+    WEB_ORIGIN: ${PRODUCTION_WEB_ORIGIN:?set public HTTPS origin}
+    SUPABASE_ALLOW_DOCKER_HOST: "false"
+    CONTAINER_PRODUCTION: 'true'
+services:
+  migrate:
+    <<: *prod
+  api:
+    <<: *prod
+    ports: !reset []
+  worker:
+    <<: *prod
+  web:
+    build:
+      target: web
+    working_dir: /app
+    command: ["node","apps/web/server.js"]
+    environment:
+      NODE_ENV: production
+      WEB_ORIGIN: ${PRODUCTION_WEB_ORIGIN:?set public HTTPS origin}
+    ports: !reset []
+  ingress:
+    image: nginx:1.28-alpine
+    user: "101:101"
+    entrypoint: ["nginx","-g","daemon off;"]
+    volumes:
+      - ./docker/nginx.conf:/etc/nginx/nginx.conf:ro
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    networks: [app]
+    healthcheck:
+      test: ["CMD","wget","-q","--spider","http://127.0.0.1:8080/"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+    depends_on:
+      web: {condition: service_healthy}
+    ports:
+      - "127.0.0.1:${PROD_INGRESS_PORT:-3100}:8080"

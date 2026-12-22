@@ -1,1 +1,3 @@
 .pnpmfile.cjs text eol=lf
+
+/docker/*.sh text eol=lf

@@ -10,7 +10,7 @@ export function configureHttp(app: INestApplication): boolean {
   if (config.get<string>('NODE_ENV') === 'production') return false;
 
   const options = new DocumentBuilder()
-    .setTitle('Whattsapp Automatization')
+    .setTitle('Ottervia')
     .setDescription('Micro-SaaS API. Private routes require a Supabase access_token, not a project key.')
     .setVersion('0.1.0')
     .addBearerAuth({
@@ -21,7 +21,7 @@ export function configureHttp(app: INestApplication): boolean {
   SwaggerModule.setup('docs', app, () => SwaggerModule.createDocument(app, options), {
     jsonDocumentUrl: '/docs-json',
     raw: ['json'],
-    customSiteTitle: 'Whattsapp Automatization · API',
+    customSiteTitle: 'Ottervia · API',
     swaggerOptions: { persistAuthorization: false, displayRequestDuration: true },
   });
   const adapter = app.getHttpAdapter();

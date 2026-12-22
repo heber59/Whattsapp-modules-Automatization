@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+# All role passwords are private environment values; psql variables safely quote them.
+psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \
+  --set=migration_pw="$POSTGRES_MIGRATOR_PASSWORD" --set=runtime_pw="$POSTGRES_RUNTIME_PASSWORD" <<'SQL'
+CREATE ROLE wa_migrator LOGIN PASSWORD :'migration_pw' NOSUPERUSER NOCREATEDB NOCREATEROLE;
+CREATE ROLE wa_runtime LOGIN PASSWORD :'runtime_pw' NOSUPERUSER NOCREATEDB NOCREATEROLE;
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+GRANT CONNECT ON DATABASE wa TO wa_migrator, wa_runtime;
+GRANT CREATE ON DATABASE wa TO wa_migrator;
+CREATE SCHEMA app AUTHORIZATION wa_migrator;
+REVOKE ALL ON SCHEMA app FROM PUBLIC;
+GRANT USAGE ON SCHEMA app TO wa_runtime;
+ALTER DEFAULT PRIVILEGES FOR ROLE wa_migrator IN SCHEMA app GRANT SELECT,INSERT,UPDATE,DELETE ON TABLES TO wa_runtime;
+ALTER DEFAULT PRIVILEGES FOR ROLE wa_migrator IN SCHEMA app GRANT USAGE,SELECT ON SEQUENCES TO wa_runtime;
+SQL

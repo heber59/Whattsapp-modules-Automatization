@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { runFlow, type FlowVariables, type FlowAction } from '@wa/contracts';
 import { DatabaseService } from '../../shared/database/database.service';
 import { FlowsService } from '../flows/flows.service';
+import type { TenantChannel } from './tenant-credentials';
 import { responseChunks } from './whatsapp.engine';
 
 type Inbox = { id: string; sender: string; text: string | null; sent_at: Date };
@@ -12,9 +13,9 @@ type Conversation = { flow_id: string; version: number; menu_step_id: string | n
 export class WhatsAppRuntimeService {
   constructor(private readonly database: DatabaseService, private readonly flows: FlowsService, private readonly config: ConfigService) {}
 
-  async processOne(): Promise<boolean> {
-    const phone = this.config.getOrThrow<string>('META_PHONE_NUMBER_ID');
-    const business = this.config.getOrThrow<string>('META_BUSINESS_ID');
+  async processOne(context?: TenantChannel): Promise<boolean> {
+    const phone = context?.phone ?? this.config.getOrThrow<string>('META_PHONE_NUMBER_ID');
+    const business = context?.business ?? this.config.getOrThrow<string>('META_BUSINESS_ID');
     const candidates = await this.database.query<{ sender: string }>(`SELECT sender FROM app.whatsapp_inbox
       WHERE phone_number_id=$1 AND state='pending' GROUP BY sender ORDER BY min(received_at) LIMIT 10`, [phone]);
     for (const candidate of candidates.rows) {

@@ -33,7 +33,7 @@ Browser requests through Next share its upstream IP bucket. Account and user lim
 ## Pending
 Google sign-in and MFA requirements for sensitive actions. Password recovery uses the existing server-only proxy.
 
-Billing and changes to phone numbers or permissions remain unavailable until their controls are defined.
+Subscription management is owner-only and disabled by default; see [billing](billing.md). Tenant WhatsApp credential setup and rotation require owner/admin permissions and verified shared-app access; see [tenant onboarding](whatsapp-tenant-onboarding.md). Phone reassignment and membership permission changes still require reviewed procedures.
 
 Tests use a simulated provider with PostgreSQL and Redis; Swagger supports manual testing.
 

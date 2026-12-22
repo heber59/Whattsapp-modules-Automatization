@@ -87,6 +87,16 @@ test('merchant cookies survive reload, renew, isolate businesses and clear on lo
       return send(201, business);
     }
     if (req.url === '/businesses') return send(200, owned);
+    const ottiRoute = /^\/businesses\/([^/]+)\/otti\/propose$/.exec(req.url);
+    if(ottiRoute){
+      if(!owned.some(business=>business.id===ottiRoute[1]))return send(404,{});
+      return send(200,{kind:'clarification',source:'rules',message:'Review before saving',questions:['What options?'],references:[],requiresReview:true});
+    }
+    const billingRoute = /^\/businesses\/([^/]+)\/billing(?:\/(checkout|cancel|refresh))?$/.exec(req.url);
+    if (billingRoute) {
+      if (!owned.some(business => business.id === billingRoute[1])) return send(404, {});
+      return send(200, { plan: {price:50000,currency:'COP',interval:'month'},checkoutAvailable:false,canManage:true,subscription:null });
+    }
     const operationsRoute = new RegExp('^/businesses/([^/]+)/operations(?:/(actions|conversations)(?:/([0-9]+))?)?$').exec(req.url);
     if (operationsRoute) {
       if (!owned.some(business => business.id === operationsRoute[1])) return send(404, {});
@@ -158,6 +168,9 @@ test('merchant cookies survive reload, renew, isolate businesses and clear on lo
   assert.ok((await (await fetch(origin + '/robots.txt')).text()).includes(origin + '/sitemap.xml'));
   assert.ok((await (await fetch(origin + '/sitemap.xml')).text()).includes('<loc>' + origin + '/</loc>'));
   assert.match(await (await fetch(origin + '/operations')).text(), /noindex/);
+  assert.match(home, /Ottervia/);
+  assert.match(home, /aria-label="Ottervia"/);
+  assert(!home.includes("Whattsapp Automatization"));
 
   function browser() {
     const jar = new Map();
@@ -215,6 +228,21 @@ test('merchant cookies survive reload, renew, isolate businesses and clear on lo
   assert(created.ok);
   const { id } = await created.json();
   const flowPath = 'businesses/' + id + '/flows';
+  const ottiPath = 'businesses/' + id + '/otti/propose';
+  const ottiPrompt = {prompt:'Create a clothing flow',language:'en'};
+  assert.equal((await visitor(ottiPath,ottiPrompt)).status,401);
+  assert.equal((await bob(ottiPath,ottiPrompt)).status,404);
+  assert.equal((await alice(ottiPath,ottiPrompt,'https://unrelated.invalid')).status,403);
+  const otti=await alice(ottiPath,ottiPrompt);
+  assert.equal(otti.status,200);
+  assert.equal((await otti.json()).requiresReview,true);
+  const billingPath='businesses/'+id+'/billing';
+  assert.equal((await visitor(billingPath)).status,401);
+  assert.equal((await bob(billingPath)).status,404);
+  assert.equal((await alice(billingPath)).status,200);
+  assert.equal((await alice(billingPath+'/checkout',{},'https://unrelated.invalid')).status,403);
+  assert.equal((await bob(billingPath+'/checkout',{})).status,404);
+  assert.equal((await alice(billingPath+'/unexpected',{})).status,400);
   const operationsPath='businesses/'+id+'/operations';
   assert.equal((await visitor(operationsPath)).status,401);
   assert.equal((await bob(operationsPath)).status,404);

@@ -41,13 +41,13 @@ test('API health, Swagger navigation, and protected private routes', { timeout: 
     assert.equal(root.headers.get('location'), '/docs');
     const docs = await fetch(base + '/docs');
     assert.equal(docs.status, 200);
-    assert((await docs.text()).includes('Whattsapp Automatization'));
+    assert((await docs.text()).includes('Ottervia'));
     assert.equal((await fetch(base + '/docs/swagger-ui-bundle.js')).status, 200);
 
     const specification = await fetch(base + '/docs-json');
     assert.equal(specification.status, 200);
     const schema = await specification.json();
-    assert.equal(schema.info.title, 'Whattsapp Automatization');
+    assert.equal(schema.info.title, 'Ottervia');
     assert.equal(schema.components.securitySchemes.supabase.scheme, 'bearer');
     assert.deepEqual(schema.paths['/health'].get.security, []);
     assert.deepEqual(schema.paths['/auth/login'].post.security, []);

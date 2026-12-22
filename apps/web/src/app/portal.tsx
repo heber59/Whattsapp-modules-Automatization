@@ -73,7 +73,7 @@ export function Portal({ children }: { children: ReactNode }) {
   }
   return <PortalContext.Provider value={{ language, t, user, checking, sessionError, refresh, openLogin }}>
     <header className="portal-header">
-      <Link className="brand" href="/" aria-label="Whattsapp Automatization"><span className="brand-mark">w<span>↗</span></span><span>Whattsapp<span className="brand-sub">AUTOMATIZATION</span></span></Link>
+      <Link className="brand" href="/" aria-label="Ottervia"><span className="brand-mark" aria-hidden="true">o<span>↗</span></span><span>Ottervia<span className="brand-sub">{t("CONVERSATION FLOWS", "FLUJOS DE CHAT")}</span></span></Link>
       <nav className="main-nav" aria-label={t('Main navigation', 'Navegación principal')}>
         {workspace ? <>
           <Link href="/businesses" aria-current={pathname.startsWith('/businesses') ? 'page' : undefined}>{t('Businesses', 'Negocios')}</Link>
@@ -96,7 +96,7 @@ export function Portal({ children }: { children: ReactNode }) {
       </div>
     </header>
     {children}
-    <footer className="portal-footer"><div><Link className="brand" href="/">Whattsapp Automatization<span className="green-dot" /></Link><p>{t('Built for the businesses behind every conversation.', 'Para los negocios detrás de cada conversación.')}</p></div><div className="footer-contact"><Link href="/#contact">{t('Contact Heber Santiago', 'Contactar a Heber Santiago')} ↗</Link><span>{t('For businesses', 'Para negocios')}</span></div><section aria-label={t('Copyright', 'Derechos de autor')} className="copyright"><strong>{t('Copyright', 'Derechos de autor')}</strong><span>© {new Date().getFullYear()} Heber Santiago Alvarez Rincon.</span><span>{t('All rights reserved.', 'Todos los derechos reservados.')}</span></section></footer>
+    <footer className="portal-footer"><div><Link className="brand" href="/">Ottervia<span className="green-dot" /></Link><p>{t('Built for the businesses behind every conversation.', 'Para los negocios detrás de cada conversación.')}</p></div><div className="footer-contact"><Link href="/#contact">{t('Contact Heber Santiago', 'Contactar a Heber Santiago')} ↗</Link><span>{t('For businesses', 'Para negocios')}</span></div><section aria-label={t('Copyright', 'Derechos de autor')} className="copyright"><strong>{t('Copyright', 'Derechos de autor')}</strong><span>© {new Date().getFullYear()} Heber Santiago Alvarez Rincon.</span><span>{t('All rights reserved.', 'Todos los derechos reservados.')}</span></section></footer>
     <dialog ref={dialog} aria-label={t("Sign in", "Ingresar")} className="login-dialog" onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
       <button className="dialog-close" aria-label={t('Close sign in', 'Cerrar ingreso')} onClick={() => dialog.current?.close()}>×</button>
       <LoginForm onSuccess={() => { dialog.current?.close(); router.push(destination); }} />
