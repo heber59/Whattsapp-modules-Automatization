@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { DatabaseService } from '../../shared/database/database.service';
@@ -18,6 +18,7 @@ export class OperationsService {
 
   async snapshot(user: Principal, business: string) {
     await this.businesses.find(user, business);
+    if (this.database.authoring) throw new ServiceUnavailableException('Live operations are disabled in local authoring mode');
     const [orders, conversations, notifications, deliveries] = await Promise.all([
       this.database.query(`SELECT id,sender,state,data,total::float8 AS total,currency,created_at AS "createdAt" FROM app.flow_orders WHERE business_id=$1 ORDER BY created_at DESC LIMIT 100`, [business]),
       this.database.query(`SELECT sender,state,variables,operator_paused AS "operatorPaused",updated_at AS "updatedAt",last_inbound_at AS "lastInboundAt" FROM app.whatsapp_conversations WHERE business_id=$1 ORDER BY updated_at DESC LIMIT 100`, [business]),
@@ -29,6 +30,7 @@ export class OperationsService {
 
   async history(user: Principal, business: string, sender: string) {
     await this.businesses.find(user, business);
+    if (this.database.authoring) throw new ServiceUnavailableException('Live operations are disabled in local authoring mode');
     if (!senderSchema.safeParse(sender).success) throw new BadRequestException('Invalid conversation sender');
     const result = await this.database.query(`SELECT * FROM (
       SELECT i.id,'inbound' AS direction,i.text,i.state,i.received_at AS "createdAt",NULL::jsonb AS payload
@@ -41,6 +43,7 @@ export class OperationsService {
 
   async action(user: Principal, business: string, input: unknown) {
     const membership = await this.businesses.find(user, business);
+    if (this.database.authoring) throw new ServiceUnavailableException('Live operations are disabled in local authoring mode');
     const parsed = actionSchema.safeParse(input);
     if (!parsed.success) throw new BadRequestException('Invalid operation action');
     const action = parsed.data;

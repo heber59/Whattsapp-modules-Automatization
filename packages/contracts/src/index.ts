@@ -2,6 +2,7 @@ export type HealthStatus = 'ok' | 'unavailable';
 
 export interface HealthResponse {
   status: 'ok' | 'degraded';
+  scope?: 'local-authoring-only';
   services: {
     database: HealthStatus;
     queue: HealthStatus;

@@ -43,7 +43,7 @@ Target capabilities include Start, message/menu, media/document, validated input
 - [Backend architecture](docs/backend.md)
 - [Work plan](docs/work-plan.md)
 - [Local development](docs/local-development.md)
-- [Container development and production releases](docs/container-deployment.md)
+- [Container local authoring (production blocked)](docs/container-deployment.md)
 - [CI and service delivery](docs/ci-cd.md)
 - [Database](docs/database.md)
 - [Authentication and security](docs/authentication-security.md)

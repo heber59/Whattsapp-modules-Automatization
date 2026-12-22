@@ -17,6 +17,7 @@ export class HealthController {
       type: 'object', required: ['status', 'services'],
       properties: {
         status: { type: 'string', enum: ['ok'] },
+        scope: { type: 'string', enum: ['local-authoring-only'], description: 'Local authoring readiness, not live provider or production acceptance.' },
         services: {
           type: 'object', required: ['database', 'queue'],
           properties: { database: { type: 'string', enum: ['ok'] }, queue: { type: 'string', enum: ['ok'] } },

@@ -255,7 +255,7 @@ jobs:
       - run: pnpm audit --audit-level=high
 
   containers:
-    name: Docker development and release smoke
+    name: Docker authoring smoke and blocked production build
     needs: [changes, audit]
     if: needs.changes.outputs.api == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.worker == 'true'
     runs-on: ubuntu-latest
@@ -270,8 +270,14 @@ jobs:
           curl --fail --retry 10 http://localhost:3101/health
           curl --fail http://localhost:3100/ -o /tmp/ottervia-home.html
           grep -q Ottervia /tmp/ottervia-home.html
+          # Explicitly disposable test environment: synthetic passwords from .env.container.example.
+          docker compose --env-file .env.container.example -f compose.container.yaml -p ottervia-ci-dev exec -T \
+            -e CI=true -e AUTHORING_TEST_DISPOSABLE=yes -e AUTHORING_TEST_DOCKER_CI=yes \
+            -e AUTHORING_TEST_RUNTIME_URL=postgresql://wa_runtime:dev_runtime_change_me@postgres:5432/wa \
+            -e AUTHORING_TEST_MIGRATOR_URL=postgresql://wa_migrator:dev_migrate_change_me@postgres:5432/wa \
+            api sh -ec 'pnpm build:tests && node --test .test-build/test/authoring.e2e-spec.js'
           docker compose --env-file .env.container.example -f compose.container.yaml -p ottervia-ci-dev down -v
-      - name: Build and smoke production ingress (synthetic config)
+      - name: Build release images and assert production remains blocked
         env:
           PRODUCTION_WEB_ORIGIN: https://ottervia.invalid
           SUPABASE_URL: https://auth.invalid
@@ -282,10 +288,10 @@ jobs:
           REDIS_PASSWORD: 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd'
           WEB_AUTH_SECRET: 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'
         run: |
-          docker compose --env-file .env.container.example -f compose.container.yaml -f compose.production.yaml -p ottervia-ci-prod up --build -d --wait --wait-timeout 180
-          curl --fail --retry 10 http://localhost:3100/ | grep -q Ottervia
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3100/webhooks/whatsapp)" = 503
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3100/webhooks/not-a-hook)" = 404
+          docker compose --env-file .env.container.example -f compose.container.yaml -f compose.production.yaml -p ottervia-ci-prod build
+          if docker compose --env-file .env.container.example -f compose.container.yaml -f compose.production.yaml -p ottervia-ci-prod run --rm --no-deps api; then
+            echo "Production must not start with incomplete database policy set"; exit 1
+          fi
       - name: Cleanup disposable containers
         if: always()
         env:

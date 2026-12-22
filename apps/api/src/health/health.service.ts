@@ -17,6 +17,7 @@ export class HealthService {
     const healthy = database.status === 'fulfilled' && queue.status === 'fulfilled';
     return {
       status: healthy ? 'ok' : 'degraded',
+      ...(this.database.authoring ? { scope: 'local-authoring-only' } as const : {}),
       services: {
         database: database.status === 'fulfilled' ? 'ok' : 'unavailable',
         queue: queue.status === 'fulfilled' ? 'ok' : 'unavailable',

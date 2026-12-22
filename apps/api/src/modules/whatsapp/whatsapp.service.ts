@@ -26,6 +26,7 @@ export class WhatsAppService {
 
   async describe(user: Principal, business: string) {
     await this.access(user,business);
+    if (this.config.get<string>('DB_ACCESS_MODE')==='authoring') return {channel:null,configuration:{ready:false,missing:['Live WhatsApp is disabled in local authoring mode'],pilotAllowed:false,tenantEnabled:false},webhookPath:'/webhooks/whatsapp'};
     const pilotAllowed = this.config.get<string>('META_BUSINESS_ID') === business;
     const missing = pilotAllowed ? missingMeta(this.config) : missingTenantMeta(this.config);
     const tenantEnabled = !pilotAllowed && missing.length === 0;
@@ -36,6 +37,7 @@ export class WhatsAppService {
 
   async configure(user: Principal, business: string, input: unknown) {
     const membership = await this.access(user,business);
+    if (this.config.get<string>('DB_ACCESS_MODE')==='authoring') throw new ServiceUnavailableException('Live WhatsApp is disabled in local authoring mode');
     if (membership.role === 'operator') throw new ForbiddenException('Only business owners and admins can configure WhatsApp');
     const parsed = setupSchema.safeParse(input);
     if (!parsed.success) throw new BadRequestException('Choose a published flow and valid connection details');
