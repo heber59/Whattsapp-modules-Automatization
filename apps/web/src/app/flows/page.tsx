@@ -5,6 +5,7 @@ import { parseFlowDefinition, runFlow, type FlowVariables, type FlowResult } fro
 import { NodeConfigEditor, defaultConfig } from './node-config-editor';
 import { useEffect, useRef, useState } from 'react';
 import './flows.css';
+import { OttiPanel } from './otti-panel';
 import { useFlowPersistence } from './use-flow-persistence';
 import { usePortal, WorkspaceGate } from '../portal';
 
@@ -172,6 +173,10 @@ function Playground() {
         {persistence.error && <p className="form-feedback" role="alert">{persistence.error}</p>}
         {persistence.notice && <p role="status">{persistence.notice}</p>}
       </section>
+      <OttiPanel key={persistence.businessId+':'+(persistence.flow?.id??'new')+':'+(persistence.flow?.revision??0)} businessId={persistence.businessId} enabled={editable&&configValid&&!persistence.busy} t={t} onApply={definition=>{
+        if((steps.length||persistence.name!=='Untitled flow')&&!window.confirm(t('Open this proposal as a new unsaved draft? Current local edits will be replaced; the saved server flow is not changed.','¿Abrir esta propuesta como nuevo borrador sin guardar? Se reemplazarán los cambios locales; el flujo guardado en el servidor no cambia.')))return false;
+        persistence.newCopy();edit(definition.steps);persistence.setName(definition.name);select('');setConfigValid(true);return true;
+      }}/>
       <fieldset className="flow-editor" disabled={!ready}>
       <div className="tools" aria-label={t("Add steps", "Agregar pasos")}>
         {kinds.map((k) => (

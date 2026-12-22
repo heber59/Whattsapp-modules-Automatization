@@ -4,7 +4,7 @@ import './globals.css';
 import { Portal } from './portal';
 
 export const metadata: Metadata = {
-  title: 'Whattsapp Automatization',
+  title: 'Ottervia',
   robots: { index: false, follow: false },
 };
 

@@ -62,7 +62,7 @@ export default function ResetPasswordPage() {
 
   return (
     <main className="account-page">
-      <Link className="eyebrow" href="/">Whattsapp Automatization</Link>
+      <Link className="eyebrow" href="/">Ottervia</Link>
       <h1>{t('Choose a new password.', 'Elige una contraseña nueva.')}</h1>
       {ready === null && <p role="status">{t('Checking your reset link…', 'Verificando tu enlace…')}</p>}
       {complete ? <>

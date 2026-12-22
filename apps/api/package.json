@@ -9,7 +9,7 @@
     "start": "node dist/main.js",
     "start:worker": "node dist/worker.js",
     "typecheck": "pnpm --filter @wa/contracts build && tsc --noEmit",
-    "test": "pnpm build:tests && node --test .test-build/src/shared/config/config.spec.js .test-build/src/modules/auth/auth.spec.js .test-build/src/modules/commercial/commercial.spec.js .test-build/src/modules/flows/*.spec.js .test-build/src/modules/whatsapp/whatsapp.engine.spec.js",
+    "test": "pnpm build:tests && node --test .test-build/src/shared/config/config.spec.js .test-build/src/modules/auth/auth.spec.js .test-build/src/modules/commercial/commercial.spec.js .test-build/src/modules/commercial/billing/*.spec.js .test-build/src/modules/flows/*.spec.js .test-build/src/modules/whatsapp/*.spec.js",
     "test:e2e": "pnpm build:tests && node --test .test-build/test/*.e2e-spec.js",
     "lint": "eslint src test --max-warnings=0",
     "test:e2e:api": "pnpm build:tests && node --test .test-build/test/health.e2e-spec.js .test-build/test/security.e2e-spec.js .test-build/test/http-config.e2e-spec.js .test-build/test/whatsapp.e2e-spec.js .test-build/test/operations.e2e-spec.js .test-build/test/flow-mcp.e2e-spec.js",

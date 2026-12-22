@@ -1,6 +1,6 @@
 # WhatsApp integration
 
-The pilot supports one server-approved Meta phone and business. Configure `META_ACCESS_TOKEN`, `META_APP_SECRET`, `META_VERIFY_TOKEN`, `META_PHONE_NUMBER_ID`, `META_BUSINESS_ID`, and `META_GRAPH_VERSION` privately in API and worker. Missing settings disable processing. A localhost Graph simulator is allowed only in test mode.
+The legacy pilot supports one server-approved Meta phone and business. Independent businesses can now each connect one phone under the shared platform Meta application; see [tenant onboarding](whatsapp-tenant-onboarding.md). Configure `META_ACCESS_TOKEN`, `META_APP_SECRET`, `META_VERIFY_TOKEN`, `META_PHONE_NUMBER_ID`, `META_BUSINESS_ID`, and `META_GRAPH_VERSION` privately in API and worker. Missing settings disable processing. A localhost Graph simulator is allowed only in test mode.
 
 ## Setup and reception
 
@@ -26,4 +26,4 @@ Manual pause blocks queued bot output; operator replies can still be delivered. 
 
 PostgreSQL polling runs alongside the BullMQ diagnostic worker. The conservative messaging window is 23 hours 50 minutes; expiry is retained through approval/resumption. Explicit 429 responses retry with bounded backoff. Network/server errors, malformed acknowledgements, or abandoned sending claims pause for manual review. Exactly-once external delivery is not guaranteed. Callbacks record sent/delivered/read/failed status.
 
-Migrations 006–007 are required and verified only in isolated tests. External alerts retry explicit 429 responses; uncertain acceptance or stale sending claims require owner/admin review, never blind retries. Simulated-provider tests cover ordering, deduplication, media persistence, custom data, decisions, manual handling, and recovery. Real Meta/Supabase acceptance, deployment, and device delivery remain pending. Billing and multi-number onboarding remain pending.
+Migrations 006–007 are required and verified only in isolated tests. External alerts retry explicit 429 responses; uncertain acceptance or stale sending claims require owner/admin review, never blind retries. Simulated-provider tests cover ordering, deduplication, media persistence, custom data, decisions, manual handling, and recovery. Real Meta/Supabase acceptance, deployment, and device delivery remain pending. Real provider onboarding and billing sandbox acceptance remain pending; the new multi-business connection and optional billing enforcement are local implementations, not evidence of production acceptance.

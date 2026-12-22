@@ -49,3 +49,13 @@ test('HTTP binding and proxy trust require explicit valid network addresses', ()
     assert.throws(() => validateEnvironment({ ...valid, TRUSTED_PROXIES }));
   }
 });
+
+test('billing defaults disabled and only enables with HTTPS and complete server-side credentials', () => {
+  assert.equal(validateEnvironment(valid).BILLING_PROVIDER,'disabled');
+  assert.equal(validateEnvironment(valid).BILLING_ENFORCE,'false');
+  assert.throws(()=>validateEnvironment({...valid,BILLING_PROVIDER:'mercadopago'}));
+  assert.throws(()=>validateEnvironment({...valid,BILLING_ENFORCE:'true'}));
+  const values={...valid,BILLING_PROVIDER:'mercadopago',BILLING_MP_ACCESS_TOKEN:'fixture-token',BILLING_MP_WEBHOOK_SECRET:'fixture-secret'};
+  assert.throws(()=>validateEnvironment(values));
+  assert.equal(validateEnvironment({...values,WEB_ORIGIN:'https://example.invalid'}).BILLING_PROVIDER,'mercadopago');
+});
