@@ -1,6 +1,6 @@
 # Parallel delivery
 
-Read .ai for scope and publication rules. For a multi-area change, the coordinator
+Read .ai and [the branch and review workflow](docs/branch-workflow.md) for scope and publication rules. For a multi-area change, the coordinator
 assigns independent work in parallel and records ownership before edits.
 Each agent returns changed paths, tests, and remaining risks.
 

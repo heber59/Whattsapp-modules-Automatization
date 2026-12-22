@@ -24,9 +24,9 @@
 - Report what was checked, its outcome, and any verification that could not run.
 
 ## 5. Publication
-- The user's command `publica` or `publish` authorizes refreshing remote refs, creating a working branch from updated origin/develop, checking changes, committing, pushing, and returning a link to open an MR targeting develop.
-- `publica a main` or `publish to main` follows the same steps, changing only the MR target to main. The working branch always starts from develop.
-- Use descriptive branch names and commit messages. Include only agreed changes and preserve unrelated work.
-- Move changes from another branch without losing them when necessary.
-- Return the branch, commit, and MR link with explicit source/target. Do not create or merge the MR, or deploy, without additional authorization.
-- An MR to main may include earlier develop changes awaiting promotion. Review and communicate that scope.
+- Follow [the branch and review workflow](docs/branch-workflow.md).
+- The user's `publica` or `publish` authorizes refreshing refs, creating an isolated branch from updated origin/develop, checking changes, committing, pushing, and returning the PR link targeting develop. Open a PR if explicitly requested.
+- A promotion to main requires the user's explicit publication instruction and reviewed develop changes. Never commit directly to main or develop.
+- Each PR is at most 1,000 additions plus deletions; split larger work into coherent, ordered review branches.
+- Santiago alone merges. Agents never activate auto-merge, merge, deploy or delete branches. Retain stacked predecessors until review and integration are complete.
+- Keep private/local-only work out of all public branches unless the user separately authorizes disclosure.
