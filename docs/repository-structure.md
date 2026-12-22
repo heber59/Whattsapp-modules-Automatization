@@ -3,7 +3,7 @@
 Monorepo features are implemented incrementally.
 
 ```text
-Whattsapp-modules-Automatization/
+ottervia/
 ├── .ai                           # Working rules and human approval
 ├── .github/
 │   ├── workflows/                # Selective CI and security analysis
