@@ -1,14 +1,15 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
-import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 
 type Identity = { id: string };
 type PortalState = {
   language: 'en' | 'es'; t: (en: string, es: string) => string;
   user: Identity | null; checking: boolean; sessionError: boolean;
-  refresh: () => Promise<boolean>; openLogin: (next?: string) => void;
+  refresh: (background?: boolean) => Promise<boolean>; openLogin: (next?: string) => void;
 };
 const PortalContext = createContext<PortalState | null>(null);
 export function usePortal() {
@@ -26,13 +27,18 @@ export function Portal({ children }: { children: ReactNode }) {
   const [destination, setDestination] = useState('/businesses');
   const dialog = useRef<HTMLDialogElement>(null);
   const requestVersion = useRef(0);
+  const sessionStarted = useRef(false);
+  const previousPath = useRef<string | null>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const pendingNavigation = useRef<{path: string; finish: () => void} | null>(null);
+  const viewTransition = useRef<ViewTransition | null>(null);
   const pathname = usePathname();
   const workspace = /^\/(businesses|flows|operations|whatsapp)(\/|$)/.test(pathname);
   const router = useRouter();
   const t = useCallback((en: string, es: string) => language === 'es' ? es : en, [language]);
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (background = false) => {
     const version = ++requestVersion.current;
-    setChecking(true);
+    if (!background) setChecking(true);
     try {
       const response = await fetch('/api/session', { cache: 'no-store' });
       if (!response.ok && response.status !== 401) throw new Error('Session unavailable');
@@ -41,10 +47,64 @@ export function Portal({ children }: { children: ReactNode }) {
       setUser(identity);
       setSessionError(false);
       return response.ok;
-    } catch { if (version === requestVersion.current) { setUser(null); setSessionError(true); } return false; }
+    } catch { if (version === requestVersion.current) { if (!background) setUser(null); setSessionError(true); } return false; }
     finally { if (version === requestVersion.current) setChecking(false); }
   }, []);
-  useEffect(() => { queueMicrotask(() => { void refresh(); }); }, [refresh, pathname]);
+  useEffect(() => {
+    const background = sessionStarted.current;
+    sessionStarted.current = true;
+    queueMicrotask(() => { void refresh(background); });
+  }, [refresh, pathname]);
+  // A native route transition waits for Next to commit, not for a guessed delay.
+  // The existing page stays visible until that commit; unsupported browsers still navigate.
+  useLayoutEffect(() => {
+    const pending = pendingNavigation.current;
+    if (pending && pending.path === pathname) pending.finish();
+    if (previousPath.current !== null && previousPath.current !== pathname && !document.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      contentRef.current?.animate([{transform:'translateY(5px) scale(.995)'},{transform:'none'}],{duration:460,easing:'cubic-bezier(.22,.72,.23,1)'});
+    }
+    previousPath.current = pathname;
+  }, [pathname]);
+  useEffect(() => () => { pendingNavigation.current?.finish(); viewTransition.current?.skipTransition(); }, []);
+  const workspaceTitle = pathname.startsWith('/businesses')
+    ? t('Businesses','Negocios')
+    : pathname === '/whatsapp' ? 'WhatsApp'
+    : pathname === '/operations' ? t('Dashboard','Panel')
+    : t('Flow studio','Flujos');
+  function navigateWithMotion(event: ReactMouseEvent<HTMLDivElement>) {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
+      || !document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!(event.target instanceof Element)) return;
+    const link = event.target.closest<HTMLAnchorElement>('a[href]');
+    if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self') || link.closest('dialog')) return;
+    const url = new URL(link.href);
+    if (url.origin !== location.origin || url.hash || url.pathname === pathname || url.pathname.startsWith('//')) return;
+    const rectangle = link.getBoundingClientRect();
+    document.documentElement.style.setProperty('--route-origin-x', String(rectangle.left + rectangle.width / 2) + 'px');
+    document.documentElement.style.setProperty('--route-origin-y', String(rectangle.top + rectangle.height / 2) + 'px');
+    event.preventDefault();
+    pendingNavigation.current?.finish();
+    viewTransition.current?.skipTransition();
+    const transition = document.startViewTransition(() => new Promise<void>(resolve => {
+      // A failed/redirected navigation cannot freeze the page snapshot.
+      const finish = () => {
+        window.clearTimeout(timeout);
+        if (pendingNavigation.current?.finish === finish) pendingNavigation.current = null;
+        resolve();
+      };
+      const timeout = window.setTimeout(finish, 1400);
+      pendingNavigation.current = {path: url.pathname, finish};
+      router.push(url.pathname + url.search);
+    }));
+    viewTransition.current = transition;
+    void transition.finished.catch(() => {}).finally(() => {
+      if (viewTransition.current === transition) {
+        viewTransition.current = null;
+        document.documentElement.style.removeProperty('--route-origin-x');
+        document.documentElement.style.removeProperty('--route-origin-y');
+      }
+    });
+  }
   useEffect(() => {
     const preferred = (navigator.languages ?? [navigator.language])
       .map(locale => locale.toLowerCase().split('-')[0])
@@ -72,13 +132,15 @@ export function Portal({ children }: { children: ReactNode }) {
     try { localStorage.setItem('wa.' + kind, value); } catch { /* Optional persistence. */ }
   }
   return <PortalContext.Provider value={{ language, t, user, checking, sessionError, refresh, openLogin }}>
+    <div className="portal-shell" onClickCapture={navigateWithMotion}>
+      <a className="skip-link" href="#portal-content">{t("Skip to content","Saltar al contenido")}</a>
     <header className="portal-header">
-      <Link className="brand" href="/" aria-label="Ottervia"><span className="brand-mark" aria-hidden="true">o<span>↗</span></span><span>Ottervia<span className="brand-sub">{t("CONVERSATION FLOWS", "FLUJOS DE CHAT")}</span></span></Link>
+      <Link className="brand" href="/" aria-label="Ottervia"><Image className="brand-mark" src="/ottervia-mark.webp" width={88} height={45} alt="" unoptimized /><span>Ottervia<span className="brand-sub">{t("CONVERSATION FLOWS", "FLUJOS DE CHAT")}</span></span></Link>
       <nav className="main-nav" aria-label={t('Main navigation', 'Navegación principal')}>
         {workspace ? <>
           <Link href="/businesses" aria-current={pathname.startsWith('/businesses') ? 'page' : undefined}>{t('Businesses', 'Negocios')}</Link>
           <Link href="/whatsapp" aria-current={pathname === '/whatsapp' ? 'page' : undefined}>WhatsApp</Link>
-          <Link href="/operations" aria-current={pathname === '/operations' ? 'page' : undefined}>{t('Operations', 'Operaciones')}</Link>
+          <Link href="/operations" aria-current={pathname === '/operations' ? 'page' : undefined}>{t('Dashboard', 'Panel')}</Link>
           <Link href="/flows" aria-current={pathname === '/flows' ? 'page' : undefined}>{t('Flow studio', 'Flujos')}</Link>
         </> : <>
         <Link href="/#solutions">{t('Solutions', 'Soluciones')}</Link>
@@ -92,15 +154,17 @@ export function Portal({ children }: { children: ReactNode }) {
           {(['en', 'es'] as const).map(lang => <button key={lang} aria-pressed={language === lang} onClick={() => { setLanguage(lang); preference('language', lang); }}>{lang.toUpperCase()}</button>)}
         </div>
         <button className="theme-switch" aria-label={t(dark ? 'Switch to light theme' : 'Switch to dark theme', dark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro')} aria-pressed={dark} onClick={() => { setDark(!dark); preference('theme', dark ? 'light' : 'dark'); }}>{dark ? '☀' : '☾'}</button>
-        {user ? <Link className="button-link compact" href="/businesses">{t('My workspace', 'Mi espacio')}</Link> : <button className="compact" onClick={() => openLogin()}>{t('Sign in', 'Ingresar')} <span aria-hidden="true">↗</span></button>}
+        {user ? <Link className="button-link compact workspace-action" href="/businesses">{t('My workspace', 'Mi espacio')}</Link> : <button className="compact workspace-action" onClick={() => openLogin()}>{t('Sign in', 'Ingresar')} <span aria-hidden="true">↗</span></button>}
       </div>
+      {workspace && <div className="workspace-context" role="group" aria-label={t("Current workspace section","Sección actual del espacio")}><span>{t("My workspace","Mi espacio")}</span><span aria-hidden="true">/</span><strong>{workspaceTitle}</strong></div>}
     </header>
-    {children}
-    <footer className="portal-footer"><div><Link className="brand" href="/">Ottervia<span className="green-dot" /></Link><p>{t('Built for the businesses behind every conversation.', 'Para los negocios detrás de cada conversación.')}</p></div><div className="footer-contact"><Link href="/#contact">{t('Contact Heber Santiago', 'Contactar a Heber Santiago')} ↗</Link><span>{t('For businesses', 'Para negocios')}</span></div><section aria-label={t('Copyright', 'Derechos de autor')} className="copyright"><strong>{t('Copyright', 'Derechos de autor')}</strong><span>© {new Date().getFullYear()} Heber Santiago Alvarez Rincon.</span><span>{t('All rights reserved.', 'Todos los derechos reservados.')}</span></section></footer>
+    <div className="portal-content" ref={contentRef} id="portal-content" tabIndex={-1}>{children}</div>
+    <footer className="portal-footer"><div><Link className="brand footer-brand" href="/" aria-label="Ottervia"><Image className="brand-mark" src="/ottervia-mark.webp" width={66} height={34} alt="" unoptimized />Ottervia</Link><p>{t('Built for the businesses behind every conversation.', 'Para los negocios detrás de cada conversación.')}</p></div><div className="footer-contact"><Link href="/#contact">{t('Contact Heber Santiago', 'Contactar a Heber Santiago')} ↗</Link><span>{t('For businesses', 'Para negocios')}</span></div><section aria-label={t('Copyright', 'Derechos de autor')} className="copyright"><strong>{t('Copyright', 'Derechos de autor')}</strong><span>© {new Date().getFullYear()} Heber Santiago Alvarez Rincon.</span><span>{t('All rights reserved.', 'Todos los derechos reservados.')}</span></section></footer>
     <dialog ref={dialog} aria-label={t("Sign in", "Ingresar")} className="login-dialog" onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
       <button className="dialog-close" aria-label={t('Close sign in', 'Cerrar ingreso')} onClick={() => dialog.current?.close()}>×</button>
       <LoginForm onSuccess={() => { dialog.current?.close(); router.push(destination); }} />
     </dialog>
+    </div>
   </PortalContext.Provider>;
 }
 
@@ -141,7 +205,8 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
 
 export function WorkspaceGate({ children }: { children: ReactNode }) {
   const { t, user, checking, sessionError, refresh, openLogin } = usePortal();
+  const pathname = usePathname();
   if (checking) return <main className="account-page"><p role="status">{t('Opening your workspace…', 'Abriendo tu espacio…')}</p></main>;
-  if (!user) return <main className="workspace-gate"><span className="section-kicker">FLOW STUDIO</span><h1>{t('Your next great conversation starts here.', 'Tu próxima gran conversación empieza aquí.')}</h1><p>{sessionError ? t('We could not check your session. Please retry.', 'No pudimos verificar tu sesión. Intenta de nuevo.') : t('Sign in to create a flow and try it in the customer preview.', 'Ingresa para crear un flujo y probarlo en la vista del cliente.')}</p>{sessionError ? <button onClick={() => void refresh()}>{t('Try again', 'Intentar de nuevo')}</button> : <button onClick={() => openLogin('/flows')}>{t('Sign in to create a flow', 'Ingresar para crear un flujo')} →</button>}</main>;
+  if (!user) return <main className="workspace-gate"><span className="section-kicker">{t("YOUR WORKSPACE","TU ESPACIO")}</span><h1>{t('Your next great conversation starts here.', 'Tu próxima gran conversación empieza aquí.')}</h1><p>{sessionError ? t('We could not check your session. Please retry.', 'No pudimos verificar tu sesión. Intenta de nuevo.') : t('Sign in to open this part of your workspace.', 'Ingresa para abrir esta parte de tu espacio.')}</p>{sessionError ? <button onClick={() => void refresh()}>{t('Try again', 'Intentar de nuevo')}</button> : <button onClick={() => openLogin(pathname)}>{t('Open my workspace', 'Abrir mi espacio')} →</button>}</main>;
   return children;
 }

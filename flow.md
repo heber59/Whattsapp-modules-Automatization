@@ -56,3 +56,17 @@ and English under the existing portal rules.
 ## Release note
 
 Container release PR #55 remains under review: authenticated container use is blocked by the existing app-table RLS configuration and the separate runtime role. Do not merge or use the container release for production before a reviewed, fail-closed authorization design is tested. Host local development continues separately.
+
+## Ottervia brand and interaction
+
+Use the approved swimming otter carrying a message envelope, unchanged in
+shape and proportions; the approved PNG master stays in public, with lossless WebP and square transparent PNG derivatives for the header and favicon. Avoid substitute initials, stretching or decorative
+effects that obscure the mascot. Keep the brand recognizable in both themes.
+
+Use deliberate 350–550 ms eased transitions for navigation or panel opening.
+Keep headings, navigation and action labels anchored; preserve the current
+panel until its replacement is ready, then reveal the new surface from the
+initiating control. Avoid fade-to-zero, spinner-only page replacement and
+layout jumps. Support reduced motion, direct links, keyboard focus and
+mobile-width controls. State changes inside a conversation should preserve
+preceding messages; no animation may obscure a pending/error state.

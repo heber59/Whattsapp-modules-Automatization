@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { usePortal } from './portal';
 import { ContactSection, PlansSection } from '../features/commercial/components';
 import './sales.css';
@@ -9,6 +9,9 @@ function ConversationDemo() {
   const { t } = usePortal();
   const [shop, setShop] = useState(false);
   const [step, setStep] = useState<'menu' | 'order' | 'person' | 'done'>('menu');
+  const [orderAsked, setOrderAsked] = useState(false);
+  const chat = useRef<HTMLDivElement>(null);
+  useEffect(() => { const element = chat.current; if (element) element.scrollTo({top: element.scrollHeight, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); }, [step, shop]);
   const product = shop ? t('Canvas tote', 'Bolso de lona') : t('Lunch special', 'Almuerzo del día');
   const price = shop ? '$48.000' : '$18.000';
   const request = t('I want one', 'Quiero uno');
@@ -17,7 +20,7 @@ function ConversationDemo() {
   return <section className="sample" aria-label={t('Interactive example', 'Ejemplo interactivo')}>
     <div className="sample-switch">
       {[t('Restaurant', 'Restaurante'), t('Shop', 'Tienda')].map((name, i) =>
-        <button key={name} aria-pressed={shop === Boolean(i)} onClick={() => { setShop(Boolean(i)); setStep('menu'); }}>{name}</button>
+        <button key={i} aria-pressed={shop === Boolean(i)} onClick={() => { setShop(Boolean(i)); setStep('menu'); setOrderAsked(false); }}>{name}</button>
       )}
     </div>
     <div className="sample-window">
@@ -29,20 +32,19 @@ function ConversationDemo() {
         <strong>{shop ? 'Casa Palma' : 'Cocina de Ana'}</strong>
         <small>{t('Simulation', 'Simulación')}</small>
       </div>
-      <div className="sample-chat" aria-live="polite">
+      <div className="sample-chat" ref={chat} aria-live="polite">
         <span className="from-client">{shop ? t('Hi! How much is the bag?', '¡Hola! ¿Cuánto cuesta el bolso?') : t('Hi! What’s for lunch?', '¡Hola! ¿Qué hay de almuerzo?')}</span>
         <span><b>{product} · {price} COP</b><br />{shop ? t('Available in sand and black.', 'Lo tenemos en arena y negro.') : t('Chicken, rice, salad and juice.', 'Pollo, arroz, ensalada y jugo.')}</span>
+        {orderAsked && <><span className="from-client">{request}</span><span>{t('Would you like to pick it up?', '¿Quieres recogerlo en el local?')}</span></>}
+        {step === 'done' && <><span className="from-client">{pickup}</span><span>{t('Pickup request received. Our team will confirm availability.', 'Recibimos tu solicitud para recoger en el local. El equipo te confirmará la disponibilidad.')}</span></>}
         {step === 'person' && <><span className="from-client">{person}</span><span>{t('Your question is in the team’s inbox.', 'Tu consulta quedó en la bandeja del equipo.')}</span></>}
-        {(step === 'order' || step === 'done') && <><span className="from-client">{request}</span><span>{step === 'order'
-          ? t('Would you like to pick it up?', '¿Quieres recogerlo en el local?')
-          : t('Pickup request received. Our team will confirm availability.', 'Recibimos tu solicitud para recoger en el local. El equipo te confirmará la disponibilidad.')}</span></>}
       </div>
       <div className="sample-options">
-        {step === 'menu' && <button onClick={() => setStep('order')}>{request}</button>}
+        {step === 'menu' && <button onClick={() => { setOrderAsked(true); setStep('order'); }}>{request}</button>}
         {step === 'order' && <button onClick={() => setStep('done')}>{pickup}</button>}
         {step === 'menu' || step === 'order'
           ? <button onClick={() => setStep('person')}>{person}</button>
-          : <button onClick={() => setStep('menu')}>↻ {t('Try again', 'Volver a probar')}</button>}
+          : <button onClick={() => { setStep('menu'); setOrderAsked(false); }}>↻ {t('Try again', 'Volver a probar')}</button>}
       </div>
     </div>
     <small>{t('Choose a reply to try the demo. No messages are sent.', 'Elige una respuesta para probar. No se envían mensajes.')}</small>
