@@ -33,3 +33,13 @@
   .sample-title { padding: 12px; font-size: 14px; gap: 6px; }
   .sample button { padding-inline: 12px; }
 }
+
+/* Keep demo headings and controls anchored as new messages arrive. */
+.sample-chat { min-height:285px; height:285px; overflow-y:auto; overscroll-behavior:contain; }
+.sample-chat > span { flex-shrink:0; animation: sample-message-in 420ms cubic-bezier(.22,.72,.23,1) both; }
+.sample-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; min-height:82px; }
+.sample-options button { width:100%; min-width:0; white-space:normal; }
+.sample-options button:only-child { grid-column:1/-1; }
+@keyframes sample-message-in { from { transform:translateY(5px) scale(.99); } to { transform:none; } }
+@media (prefers-reduced-motion:reduce) { .sample-chat { min-height:285px; height:285px; overflow-y:auto; overscroll-behavior:contain; }
+.sample-chat > span { flex-shrink:0; animation:none; } }

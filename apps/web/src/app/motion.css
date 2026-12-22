@@ -1,0 +1,67 @@
+/* Shared Ottervia motion: stable headings, deliberate reveals, no exit fade. */
+:root { --motion-duration: 460ms; --motion-ease: cubic-bezier(.22,.72,.23,1); }
+.portal-shell { min-width:0; }
+.portal-content { min-width:0; min-height:65vh; }
+.skip-link { position:fixed; top:8px; left:10px; z-index:100; padding:14px 18px; border-radius:8px; background:var(--ink); color:var(--bg); transform:translateY(-160%); }
+.skip-link:focus { transform:none; }
+.portal-header { position:sticky; top:0; display:grid; grid-template-columns:max-content minmax(0,1fr) max-content; align-items:center; gap:12px 24px; padding-block:12px; view-transition-name:ottervia-header; }
+.portal-header .brand { min-width:0; }
+.brand-mark { display:block; position:static; flex:none; width:88px; height:45px; object-fit:contain; object-position:center; background:transparent; border-radius:10px; }
+[data-theme="dark"] .brand-mark { background:#e8f2df; padding:3px 5px; }
+.footer-brand .brand-mark { width:66px; height:34px; }
+.main-nav { justify-content:center; gap:6px; min-width:0; }
+.main-nav a { display:flex; align-items:center; justify-content:center; min-height:44px; text-align:center; border:1px solid transparent; transition:box-shadow var(--motion-duration) var(--motion-ease); }
+.main-nav a[aria-current] { color:var(--ink); border-color:var(--line); background:var(--soft); }
+.header-actions { justify-content:flex-end; }
+.header-actions .compact, .theme-switch { min-height:44px; }
+.theme-switch { width:44px; }
+.language-switch button { min-width:38px; min-height:38px; }
+.workspace-context { grid-column:1/-1; display:flex; flex-wrap:wrap; align-items:center; gap:10px; border-top:1px solid var(--line); padding-top:9px; font-size:12px; color:var(--muted); letter-spacing:.01em; }
+.workspace-context strong { color:var(--ink); font-weight:700; font-size:13px; }
+button,.button-link { transition:border-color var(--motion-duration) var(--motion-ease),box-shadow var(--motion-duration) var(--motion-ease),transform var(--motion-duration) var(--motion-ease); }
+button:not(:disabled):active,.button-link:active { transform:scale(.985); }
+.login-dialog[open] { animation:ottervia-panel-in var(--motion-duration) var(--motion-ease) both; transform-origin:top center; }
+.login-dialog::backdrop { animation:ottervia-backdrop-in var(--motion-duration) var(--motion-ease) both; }
+@keyframes ottervia-panel-in { from { transform:translateY(-10px) scale(.96); } to { transform:none; } }
+@keyframes ottervia-backdrop-in { from { opacity:0; } to { opacity:1; } }
+
+/* A click grows the arriving page from its source while the previous page remains
+   underneath. The header snapshot does not fade, scale or move. */
+::view-transition { pointer-events:none; }
+::view-transition-group(root) { animation-duration:var(--motion-duration); }
+::view-transition-old(root) { animation:none; mix-blend-mode:normal; }
+::view-transition-new(root) { animation:ottervia-route-in var(--motion-duration) var(--motion-ease) both; mix-blend-mode:normal; }
+::view-transition-group(ottervia-header) { animation:none; z-index:2; }
+::view-transition-old(ottervia-header) { animation:none; }
+::view-transition-new(ottervia-header) { animation:none; mix-blend-mode:normal; }
+@keyframes ottervia-route-in {
+  from { clip-path:circle(0 at var(--route-origin-x,50vw) var(--route-origin-y,15vh)); }
+  to { clip-path:circle(160vmax at var(--route-origin-x,50vw) var(--route-origin-y,15vh)); }
+}
+
+@media (max-width:1050px) {
+  .portal-header { grid-template-columns:minmax(0,1fr) auto; gap:8px 12px; padding-inline:20px; }
+  .portal-header .main-nav { grid-column:1/-1; grid-row:2; width:100%; padding-top:6px; border-top:1px solid var(--line); }
+  .portal-header .main-nav a { flex:1; }
+  .portal-header .workspace-context { grid-row:3; }
+}
+@media (max-width:520px) {
+  html { scroll-padding-top:178px; }
+  .portal-header { grid-template-areas:"brand account" "language theme" "navigation navigation" "context context"; gap:6px 10px; padding:8px 12px; }
+  .portal-header .brand { grid-area:brand; font-size:17px; gap:8px; }
+  .portal-header .brand-mark { width:72px; height:37px; }
+  .portal-header .brand>.brand-mark+span { display:block; }
+  .portal-header .brand-sub { white-space:normal; }
+  .brand-sub { font-size:8px; letter-spacing:.07em; }
+  .header-actions { display:contents; }
+  .header-actions .language-switch { grid-area:language; justify-self:start; }
+  .header-actions .theme-switch { grid-area:theme; justify-self:end; }
+  .header-actions .workspace-action { grid-area:account; justify-self:end; padding:10px 12px; white-space:nowrap; }
+  .portal-header .main-nav { grid-area:navigation; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; padding-top:5px; font-size:12px; }
+  .portal-header .main-nav a { padding:8px 5px; overflow-wrap:anywhere; }
+  .portal-header .workspace-context { grid-area:context; padding-top:6px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .login-dialog[open],.login-dialog::backdrop,::view-transition-group(*),::view-transition-old(*),::view-transition-new(*) { animation:none!important; }
+  button,.button-link { transform:none!important; }
+}
