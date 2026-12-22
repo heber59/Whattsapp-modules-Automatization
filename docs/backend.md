@@ -32,7 +32,7 @@ Notifications default to the business inbox. Notify/Handoff can additionally dis
 - Operations owns order snapshots, internal notifications, history, operator replies, and recovery actions.
 - Business membership remains the authorization boundary; provider credentials stay server-only.
 
-Commercial contact/plan requests are stored without automatic email. The full-access plan is COP 50,000/month; checkout, subscriptions, and paid entitlements remain pending.
+Commercial requests are stored without automatic email or payment. New monthly plans are Basic (COP 59,000) and Pro (COP 89,000). Existing full-access subscriptions retain COP 50,000. See [billing](billing.md) for checkout and provider prerequisites.
 
 ## Verification and deployment
 

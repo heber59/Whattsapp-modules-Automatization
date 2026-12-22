@@ -22,11 +22,11 @@ test('Purchase requests bind verified identity and record pending contact only a
   const repository = { create: async (...args: unknown[]) => { writes.push(args); } } as unknown as CommercialRepository;
   const limiter = { consume: async () => 0 } as unknown as RateLimitService;
   const service = new CommercialService(repository, limiter);
-  const input = { plan: 'full-access', email: '  PERSON@EXAMPLE.COM  ', consent: true };
+  const input = { plan: 'pro', email: '  PERSON@EXAMPLE.COM  ', consent: true };
   const user = { subject: '8a52d077-c7c7-4a19-9886-91ced41a4aa1', email: 'a@example.com' };
   assert.deepEqual(await service.submit(input, user), { status: 'pending_contact' });
   assert.equal(writes[0]?.[1], user.subject);
-  assert.equal(writes[0]?.[2], 'full-access');
+  assert.equal(writes[0]?.[2], 'pro');
   assert.equal((writes[0]?.[0] as { email: string }).email, 'person@example.com');
   await assert.rejects(service.submit(input), BadRequestException);
   const unavailable = new CommercialService({ create: async () => { throw new Error('database unavailable'); } } as unknown as CommercialRepository, limiter);

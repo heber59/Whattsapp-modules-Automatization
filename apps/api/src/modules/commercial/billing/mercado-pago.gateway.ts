@@ -1,6 +1,6 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { chargeResponse, paymentResponse, plan, subscriptionResponse } from './billing.rules';
+import { chargeResponse, paymentResponse, type OfferedPlan, subscriptionResponse } from './billing.rules';
 import { z } from 'zod';
 
 @Injectable()
@@ -10,10 +10,10 @@ export class MercadoPagoGateway {
     return this.config.get<string>('BILLING_PROVIDER') === 'mercadopago' &&
       Boolean(this.config.get<string>('BILLING_MP_ACCESS_TOKEN') && this.config.get<string>('BILLING_MP_WEBHOOK_SECRET'));
   }
-  async create(reference: string, email: string, business: string) {
+  async create(reference: string, email: string, business: string, plan: OfferedPlan) {
     const backUrl = new URL('/businesses/' + business, this.config.getOrThrow<string>('WEB_ORIGIN')).href;
     return this.request(subscriptionResponse, '/preapproval', { method:'POST', body: JSON.stringify({
-      reason: 'WhatsApp Automatization - Full access', external_reference: reference, payer_email: email,
+      reason: 'Ottervia - '+plan.name, external_reference: reference, payer_email: email,
       auto_recurring: { frequency:1, frequency_type:'months', transaction_amount:plan.price, currency_id:plan.currency },
       back_url: backUrl, status:'pending',
     }) });
