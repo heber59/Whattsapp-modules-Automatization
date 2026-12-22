@@ -74,7 +74,7 @@ test('restricted authoring performs authenticated workflows and denies cross-ten
       assert.equal((await json('/auth/web/login',200,undefined,data)).access_token,name);
     }
     await json('/commercial/leads',201,undefined,{email:'lead@example.invalid',consent:true});
-    await json('/commercial/purchase-requests',201,'alice',{email:'alice@example.invalid',consent:true,plan:'full-access'});
+    await json('/commercial/purchase-requests',201,'alice',{email:'alice@example.invalid',consent:true,plan:'pro'});
     const a=await json('/businesses',201,'alice',{name:'A'});
     const b=await json('/businesses',201,'bob',{name:'B'});
     assert.notEqual(a.id,b.id);

@@ -14,6 +14,11 @@ async function listen(server) {
 
 test('merchant cookies survive reload, renew, isolate businesses and clear on logout', { timeout: 30000 }, async (t) => {
   const key = randomUUID();
+  const plans = [
+    { id: 'basic', name: 'Basic', price: 59000, currency: 'COP', interval: 'month' },
+    { id: 'pro', name: 'Pro', price: 89000, currency: 'COP', interval: 'month' },
+  ];
+  let checkoutPlan;
   const businesses = new Map();
   const flows = new Map();
   const profiles = new Map();
@@ -38,7 +43,7 @@ test('merchant cookies survive reload, renew, isolate businesses and clear on lo
     let raw = '';
     for await (const chunk of req) raw += chunk;
     const body = raw ? JSON.parse(raw) : {};
-    if (req.url === '/commercial/plans') return send(200, { plans: [{ id: 'full-access', name: 'Full access', price: 50000, currency: 'COP', interval: 'month' }], checkoutAvailable: false });
+    if (req.url === '/commercial/plans') return send(200, { plans, checkoutAvailable: false });
     if (req.url === '/commercial/leads') return send(201, { status: 'received' });
     if (req.url.startsWith('/auth/web/')) {
       if (req.headers['x-web-auth-key'] !== key) return send(403, {});
@@ -95,7 +100,8 @@ test('merchant cookies survive reload, renew, isolate businesses and clear on lo
     const billingRoute = /^\/businesses\/([^/]+)\/billing(?:\/(checkout|cancel|refresh))?$/.exec(req.url);
     if (billingRoute) {
       if (!owned.some(business => business.id === billingRoute[1])) return send(404, {});
-      return send(200, { plan: {price:50000,currency:'COP',interval:'month'},checkoutAvailable:false,canManage:true,subscription:null });
+      if (billingRoute[2] === 'checkout') checkoutPlan = body.plan;
+      return send(200, { plans, plan:plans[0],checkoutAvailable:false,canManage:true,subscription:null });
     }
     const operationsRoute = new RegExp('^/businesses/([^/]+)/operations(?:/(actions|conversations)(?:/([0-9]+))?)?$').exec(req.url);
     if (operationsRoute) {
@@ -207,8 +213,8 @@ test('merchant cookies survive reload, renew, isolate businesses and clear on lo
   assert.deepEqual(await lead.json(), { status: 'received' });
   const catalog = await visitor('commercial/plans');
   assert.equal(catalog.status, 200);
-  assert.equal((await catalog.json()).plans[0].price, 50000);
-  assert.equal((await visitor('commercial/purchase-requests', { plan: 'full-access', email: 'visitor@example.invalid', consent: true })).status, 401);
+  assert.deepEqual((await catalog.json()).plans, plans);
+  assert.equal((await visitor('commercial/purchase-requests', { plan: 'basic', email: 'visitor@example.invalid', consent: true })).status, 401);
   assert.equal((await alice('session')).status, 401);
   for (const [client, email] of [[alice, 'alice@example.invalid'], [bob, 'bob@example.invalid']]) {
     const login = await client('session/login', { email, password: 'fixture password' });
@@ -221,7 +227,7 @@ test('merchant cookies survive reload, renew, isolate businesses and clear on lo
     assert.deepEqual(await (await client('businesses')).json(), []);
   }
   assert.equal((await alice('businesses', { name: 'Unexpected' }, 'https://unrelated.invalid')).status, 403);
-  const purchase = await alice('commercial/purchase-requests', { plan: 'full-access', email: 'alice@example.invalid', consent: true });
+  const purchase = await alice('commercial/purchase-requests', { plan: 'pro', email: 'alice@example.invalid', consent: true });
   assert.equal(purchase.status, 201);
   assert.deepEqual(await purchase.json(), { status: 'pending_contact' });
   const created = await alice('businesses', { name: 'Pilot shop' });
@@ -241,7 +247,10 @@ test('merchant cookies survive reload, renew, isolate businesses and clear on lo
   assert.equal((await bob(billingPath)).status,404);
   assert.equal((await alice(billingPath)).status,200);
   assert.equal((await alice(billingPath+'/checkout',{},'https://unrelated.invalid')).status,403);
-  assert.equal((await bob(billingPath+'/checkout',{})).status,404);
+  assert.equal((await bob(billingPath+'/checkout',{plan:'pro'})).status,404);
+  assert.equal(checkoutPlan, undefined);
+  assert.ok((await alice(billingPath+'/checkout',{plan:'pro'})).ok);
+  assert.equal(checkoutPlan, 'pro');
   assert.equal((await alice(billingPath+'/unexpected',{})).status,400);
   const operationsPath='businesses/'+id+'/operations';
   assert.equal((await visitor(operationsPath)).status,401);

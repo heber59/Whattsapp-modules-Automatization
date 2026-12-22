@@ -229,8 +229,8 @@ test('Signup and commercial requests preserve credentials and authenticated purc
     assert.deepEqual(await signup.json(), { status: 'signup_requested' });
     assert.equal((await f.request('/auth/web/signup', undefined, { email, password: 'password123' })).status, 401);
     assert.equal((await f.request('/commercial/leads', undefined, { email, consent: true })).status, 201);
-    assert.equal((await f.request('/commercial/purchase-requests', undefined, { email, consent: true, plan: 'full-access' })).status, 401);
-    const purchase = await f.request('/commercial/purchase-requests', 'alice', { email, consent: true, plan: 'full-access' });
+    assert.equal((await f.request('/commercial/purchase-requests', undefined, { email, consent: true, plan: 'pro' })).status, 401);
+    const purchase = await f.request('/commercial/purchase-requests', 'alice', { email, consent: true, plan: 'pro' });
     assert.equal(purchase.status, 201);
     assert.deepEqual(await purchase.json(), { status: 'pending_contact' });
     const rows = await f.database.query('SELECT kind, status, auth_user_id, plan FROM app.commercial_requests WHERE email = $1 ORDER BY kind', [email]);
@@ -238,7 +238,7 @@ test('Signup and commercial requests preserve credentials and authenticated purc
     assert.equal(rows.rows[0]?.auth_user_id, null);
     assert.equal(rows.rows[1]?.auth_user_id, f.identities.alice);
     assert.equal(rows.rows[1]?.status, 'pending_contact');
-    assert.equal(rows.rows[1]?.plan, 'full-access');
+    assert.equal(rows.rows[1]?.plan, 'pro');
   } finally {
     await f.database.query('DELETE FROM app.commercial_requests WHERE email = $1', [email]);
     await f.close();
@@ -473,27 +473,29 @@ test('billing lifecycle is tenant scoped, idempotent and paid entitlement revers
     assert.equal((await f.request(path,'bob')).status,404);
     assert.equal((await f.request(path+'/checkout','alice',{})).status,503);
     const repo=new BillingRepository(f.database);
-    const sub=await repo.reserve(shop.id);
+    const sub=await repo.reserve(shop.id,'pro');
     assert(sub);
-    assert.equal(await repo.reserve(shop.id),null);
+    assert.equal(await repo.reserve(shop.id,'pro'),null);
     const providerId=randomUUID(),chargeId=randomUUID(),paymentId=randomUUID();
     const state=subscriptionResponse.parse({id:providerId,external_reference:sub.id,status:'authorized',version:2,
-      auto_recurring:{frequency:1,frequency_type:'months',currency_id:'COP',transaction_amount:50000}});
+      auto_recurring:{frequency:1,frequency_type:'months',currency_id:'COP',transaction_amount:89000}});
+    assert.equal(await repo.applySubscription({...state,auto_recurring:{...state.auto_recurring,transaction_amount:59000}}),false);
     assert(await repo.applySubscription(state));
     const before=(await (await f.request(path,'alice')).json()) as {subscription:{entitled:boolean}};
     assert(!before.subscription.entitled);
     const now=new Date(),debit=new Date(now.getTime()-86400000);
-    const charge=chargeResponse.parse({id:chargeId,preapproval_id:providerId,external_reference:sub.id,currency_id:'COP',transaction_amount:50000,
+    const charge=chargeResponse.parse({id:chargeId,preapproval_id:providerId,external_reference:sub.id,currency_id:'COP',transaction_amount:89000,
       debit_date:debit.toISOString(),last_modified:debit.toISOString(),payment:{id:paymentId}});
-    const payment=paymentResponse.parse({id:paymentId,status:'approved',currency_id:'COP',transaction_amount:50000,transaction_amount_refunded:0,
+    const payment=paymentResponse.parse({id:paymentId,status:'approved',currency_id:'COP',transaction_amount:89000,transaction_amount_refunded:0,
       date_approved:debit.toISOString(),date_last_updated:debit.toISOString()});
+    await assert.rejects(repo.applyCharge(charge,{...payment,transaction_amount:59000},now),/amount/);
     await repo.applyCharge(charge,payment,now);
     const first=(await repo.status(shop.id))!.paid_until;
     assert(first && first>now);
     await repo.applyCharge(charge,payment,now);
     assert.deepEqual((await repo.status(shop.id))!.paid_until,first);
     assert.equal((await f.database.query('SELECT * FROM app.billing_payments WHERE subscription_id=$1',[sub.id])).rowCount,1);
-    await repo.applyCharge(charge,{...payment,transaction_amount_refunded:50000,date_last_updated:now},now);
+    await repo.applyCharge(charge,{...payment,transaction_amount_refunded:89000,date_last_updated:now},now);
     assert.equal((await repo.status(shop.id))!.paid_until,null);
     await repo.applyCharge(charge,payment,now);
     assert.equal((await repo.status(shop.id))!.paid_until,null);

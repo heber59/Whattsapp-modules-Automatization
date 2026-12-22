@@ -231,7 +231,7 @@ test('Two business owners register, rotate credentials and receive signed WhatsA
     assert.equal((await request('/businesses/'+a.business+'/operations','bob')).status,404);
     // Optional commercial enforcement: only a current paid or approved trial
     // tenant receives/processes incoming messages. Legacy pilot remains separate.
-    await db.query("INSERT INTO app.billing_subscriptions(business_id,status,trial_until) VALUES($1,'trialing',now()+interval '1 day')",[a.business]);
+    await db.query("INSERT INTO app.billing_subscriptions(business_id,plan,status,trial_until) VALUES($1,'basic','trialing',now()+interval '1 day')",[a.business]);
     settings.set('BILLING_ENFORCE','true');
     const entitledId=messageId(),blockedId=messageId();
     const nextRaw=JSON.stringify({object:'whatsapp_business_account',entry:[entry(phoneA,wabaA,entitledId),entry(phoneB,wabaB,blockedId)]});

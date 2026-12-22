@@ -88,5 +88,5 @@ DROP POLICY IF EXISTS authoring_commercial_insert ON app.commercial_requests;
 CREATE POLICY authoring_commercial_insert ON app.commercial_requests FOR INSERT TO wa_runtime
   WITH CHECK (
     (kind='contact' AND auth_user_id IS NULL AND plan IS NULL AND app.authoring_subject() IS NULL)
-    OR (kind='purchase' AND auth_user_id=app.authoring_subject() AND plan='full-access')
+    OR (kind='purchase' AND auth_user_id=app.authoring_subject() AND plan IN ('basic','pro'))
   );

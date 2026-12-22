@@ -1,11 +1,17 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 
-export const plan = { id: 'full-access', name: 'Full access', price: 50000, currency: 'COP', interval: 'month' } as const;
+export const plans = [
+  { id:'basic', name:'Basic', price:59000, currency:'COP', interval:'month' },
+  { id:'pro', name:'Pro', price:89000, currency:'COP', interval:'month' },
+] as const;
+export type OfferedPlan = typeof plans[number];
+const legacy = { id: 'full-access', name: 'Full access', price: 50000, currency: 'COP', interval: 'month' } as const;
+export const catalog = { 'full-access':legacy, basic:plans[0], pro:plans[1] };
 export const providerId = z.string().regex(/^[a-zA-Z0-9_-]{1,100}$/);
 export const providerNumericId = z.union([providerId, z.number().int().positive().safe().transform(String)]);
 export const providerDate = z.iso.datetime({ offset: true }).transform(value => new Date(value));
-const amount = z.union([z.number(), z.string().regex(/^\d+(?:\.0+)?$/).transform(Number)]).pipe(z.literal(plan.price));
+const amount = z.union([z.number(), z.string().regex(/^\d+(?:\.0+)?$/).transform(Number)]).pipe(z.literal([legacy.price,plans[0].price,plans[1].price]));
 
 export const subscriptionResponse = z.object({
   id: providerId,
@@ -13,13 +19,13 @@ export const subscriptionResponse = z.object({
   version: z.number().int().nonnegative().safe(),
   status: z.enum(['pending', 'authorized', 'paused', 'cancelled']),
   init_point: z.url().optional(),
-  auto_recurring: z.object({ frequency: z.literal(1), frequency_type: z.literal('months'), currency_id: z.literal(plan.currency), transaction_amount: amount }),
+  auto_recurring: z.object({ frequency: z.literal(1), frequency_type: z.literal('months'), currency_id: z.literal('COP'), transaction_amount: amount }),
 });
 export const chargeResponse = z.object({
   id: providerNumericId,
   preapproval_id: providerId,
   external_reference: z.uuid(),
-  currency_id: z.literal(plan.currency),
+  currency_id: z.literal('COP'),
   transaction_amount: amount,
   debit_date: providerDate,
   last_modified: providerDate,
@@ -28,7 +34,7 @@ export const chargeResponse = z.object({
 export const paymentResponse = z.object({
   id: providerNumericId,
   status: z.string(),
-  currency_id: z.literal(plan.currency),
+  currency_id: z.literal('COP'),
   transaction_amount: amount,
   transaction_amount_refunded: z.number().min(0),
   date_last_updated: providerDate,
@@ -62,6 +68,6 @@ export function validSignature(secret: string, header: string | undefined, reque
 }
 
 export function eligiblePayment(charge: ProviderCharge, payment: ProviderPayment | null, now: Date): boolean {
-  return Boolean(payment && charge.payment?.id === payment.id && payment.status === 'approved' && payment.transaction_amount_refunded === 0 &&
+  return Boolean(payment && payment.transaction_amount===charge.transaction_amount && charge.payment?.id === payment.id && payment.status === 'approved' && payment.transaction_amount_refunded === 0 &&
     payment.date_approved && payment.date_approved <= now && charge.debit_date <= now);
 }

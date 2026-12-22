@@ -4,7 +4,8 @@ import type { Principal } from '../../../shared/auth/auth.types';
 import { BusinessesService } from '../../businesses/businesses.service';
 import { BillingRepository } from './billing.repository';
 import { MercadoPagoGateway } from './mercado-pago.gateway';
-import { plan, validCheckoutUrl } from './billing.rules';
+import { planIds } from '../commercial.rules';
+import { catalog, plans, validCheckoutUrl } from './billing.rules';
 
 @Injectable()
 export class BillingService {
@@ -17,10 +18,10 @@ export class BillingService {
   }
   async status(user:Principal,business:string) {
     const membership=await this.access(user,business);
-    if (this.repository.authoring) return {plan,checkoutAvailable:false,canManage:false,subscription:null};
+    if (this.repository.authoring) return {plans,plan:plans[0],checkoutAvailable:false,canManage:false,subscription:null};
     const sub=await this.repository.status(business);
     return {
-      plan, checkoutAvailable:this.gateway.enabled(), canManage:membership.role==='owner',
+      plans, plan:sub ? catalog[sub.plan] : plans[0], checkoutAvailable:this.gateway.enabled(), canManage:membership.role==='owner',
       subscription:sub ? { status:sub.status, paidUntil:sub.paid_until, trialUntil:sub.trial_until,
         entitled: (sub.status==='authorized' && Boolean(sub.paid_until && sub.paid_until > new Date())) ||
           (['trialing','creating','pending','authorized'].includes(sub.status) && Boolean(sub.trial_until && sub.trial_until > new Date())),
@@ -28,19 +29,23 @@ export class BillingService {
       }:null,
     };
   }
-  async subscribe(user:Principal,business:string) {
+  async subscribe(user:Principal,business:string,body:unknown) {
     await this.access(user,business,true);
     if (this.repository.authoring) throw new ServiceUnavailableException('Live billing is disabled in local authoring mode');
     if (!this.gateway.enabled()) throw new ServiceUnavailableException('Billing unavailable');
+    const input=z.object({plan:z.enum(planIds)}).strict().safeParse(body);
+    if (!input.success) throw new BadRequestException('Select a valid subscription plan');
+    const plan=catalog[input.data.plan];
     const email=z.email().max(254).safeParse(user.email);
     if (!email.success) throw new BadRequestException('Verified account email required');
     const existing=await this.repository.status(business);
+    if (existing?.status==='pending' && existing.plan!==plan.id) throw new ConflictException('Another plan is already pending');
     if (existing?.status==='pending' && validCheckoutUrl(existing.checkout_url??undefined)) return this.status(user,business);
-    const sub=await this.repository.reserve(business);
+    const sub=await this.repository.reserve(business,plan.id);
     if (!sub) throw new ConflictException('Subscription exists; review the existing request first');
     try {
-      const created=await this.gateway.create(sub.id,email.data,business);
-      if (created.external_reference!==sub.id || created.status!=='pending' || !validCheckoutUrl(created.init_point)) throw new Error();
+      const created=await this.gateway.create(sub.id,email.data,business,plan);
+      if (created.auto_recurring.transaction_amount!==plan.price || created.external_reference!==sub.id || created.status!=='pending' || !validCheckoutUrl(created.init_point)) throw new Error();
       if (!await this.repository.applySubscription(created)) throw new Error();
     } catch {
       await this.repository.markReview(sub.id);
@@ -76,7 +81,7 @@ export class BillingService {
     const charge=await this.gateway.getCharge(id);
     if (charge.id!==id) throw new ServiceUnavailableException('Provider charge mismatch');
     const sub=await this.gateway.getSubscription(charge.preapproval_id);
-    if (sub.id!==charge.preapproval_id || sub.external_reference!==charge.external_reference) throw new ServiceUnavailableException('Provider resource mismatch');
+    if (sub.auto_recurring.transaction_amount!==charge.transaction_amount || sub.id!==charge.preapproval_id || sub.external_reference!==charge.external_reference) throw new ServiceUnavailableException('Provider resource mismatch');
     await this.repository.applySubscription(sub);
     const payment=charge.payment ? await this.gateway.getPayment(charge.payment.id) : null;
     await this.repository.applyCharge(charge,payment,new Date());

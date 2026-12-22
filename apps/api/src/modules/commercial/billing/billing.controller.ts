@@ -13,7 +13,7 @@ export class BillingController {
   status(@Param('businessId') business:string,@CurrentUser() user:Principal) { return this.billing.status(user,business); }
   @Post('checkout')
   @Header('Cache-Control','no-store')
-  checkout(@Param('businessId') business:string,@CurrentUser() user:Principal) { return this.billing.subscribe(user,business); }
+  checkout(@Param('businessId') business:string,@CurrentUser() user:Principal,@Body() body:unknown) { return this.billing.subscribe(user,business,body); }
   @Post('cancel')
   @Header('Cache-Control','no-store')
   cancel(@Param('businessId') business:string,@CurrentUser() user:Principal) { return this.billing.cancel(user,business); }
