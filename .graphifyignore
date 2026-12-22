@@ -1,0 +1,14 @@
+# Output is generated from a deliberate allowlist in scripts/graphify/refresh.py.
+src/graphify/
+graphify-out/
+**/.env*
+**/node_modules/
+**/dist/
+**/.next/
+**/.test-build/
+**/fixtures/
+**/test/
+**/tests/
+**/*.spec.*
+**/*.test.*
+**/*.e2e.*
