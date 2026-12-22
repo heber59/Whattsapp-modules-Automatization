@@ -18,3 +18,25 @@ Keep identifiers and merchant data unchanged across languages.
 The coordinator checks the combined diff, frozen installation, lint, typecheck,
 tests and production build. Run web E2E after building. Report missing infrastructure
 and live pilot evidence separately. Follow .ai for publishing.
+
+## Context navigation and minimal delivery
+
+Follow flow.md for the end-to-end workflow. For a complex or cross-module
+task, use the code-only Graphify index first: inspect relevant communities
+and graph neighborhoods, then locate authoritative source, tests and
+accepted design decisions. Never paste the whole graph into context.
+If stale or unavailable, follow flow.md's local refresh or targeted search.
+
+Use the Ponytail principle (smallest clear change that satisfies the task);
+reuse existing boundaries and components. Do not sacrifice security,
+tenant isolation, accessibility, failure handling or regression tests.
+Independently validate behavior and inspect the combined diff.
+
+Read the relevant portable skill in .agents/skills/:
+- ottervia-context-navigation for cross-module discovery.
+- ottervia-flow-and-tenant for flow/runtime, tenant, billing and providers.
+- colombia-sales-ui for merchant and acquisition UI.
+- ottervia-tests-and-release for checks, containers and manual release.
+
+These skills supplement .ai; its approvals, scope, language and publication
+rules remain in force.
