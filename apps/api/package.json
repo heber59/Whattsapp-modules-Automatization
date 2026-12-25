@@ -36,7 +36,7 @@
     "@types/node": "^26.6.12",
     "@types/pg": "^8.15.0",
     "typescript": "7.1.2",
-    "@nestjs/testing": "12.7.3"
+    "@nestjs/testing": "12.7.5"
   },
   "files": [
     "dist",
